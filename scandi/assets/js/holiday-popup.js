@@ -9,7 +9,7 @@
 
   /* ===================== 설정 ===================== */
   var CONFIG = {
-    END_AT: '2026-12-01T00:00:00+09:00',       // 이 시각부터 자동 종료
+    END_AT: '2027-01-01T00:00:00+09:00',       // 이 시각부터 자동 종료
     IMAGE: '/images/promo/holiday-kitchen-2026.jpg', // 은성 시공 사진 (images/* 는 1년 캐시 → 바꿀 땐 새 파일명으로)
     FORM_URL: '/contact.html',                  // 문의 섹션(#inquiry)이 없는 페이지에서 "무료 실측 신청하기" 이동 주소
     KAKAO_URL: 'https://open.kakao.com/o/sS7BnYyc', // 카카오톡 오픈채팅 (inquiry-widget.js 와 같은 주소)
@@ -216,23 +216,22 @@
           '<div class="esh-band-text"><span class="esh-kicker">HOLIDAY EDITION — 2026</span><span class="esh-script"><i>Merry</i> Christmas</span></div></div>' +
         '<div class="esh-photo"><img src="' + CONFIG.IMAGE + '" alt="은성이 시공한 포세린 주방 상판과 아일랜드" loading="lazy" decoding="async"><span class="esh-chip">은성 시공 현장 · 포세린 상판</span></div>' +
         '<div class="esh-body">' +
-          '<span class="esh-eyebrow">11월 한정 연말 프로모션</span>' +
-          '<h2 class="esh-title" id="esh-title">올해 실측은<br>은성이 선물할게요</h2>' +
-          '<p class="esh-desc">11월 30일까지 신청하시면 상판 실측 방문을 무료로 진행해 드려요. 크리스마스 전에, 새 주방을 준비해 보세요.</p>' +
+          '<span class="esh-eyebrow">12월 한정 연말 프로모션</span>' +
+          '<h2 class="esh-title" id="esh-title">은성이 준비한<br>12월 크리스마스 선물!</h2>' +
+          '<p class="esh-desc">12월 31일까지 신청하시면 상판 실측 방문을 무료로 진행해 드려요. 크리스마스 전에 새 주방을 준비해 보세요 🎄❤️</p>' +
           '<a class="esh-cta" href="' + (document.getElementById('inquiry') ? '#inquiry' : CONFIG.FORM_URL) + '" data-esh="cta">무료 실측 신청하기' + IARROW + '</a>' +
           (CONFIG.KAKAO_URL ? '<a class="esh-kakao" href="' + CONFIG.KAKAO_URL + '" target="_blank" rel="noopener" data-esh="kakao">' + ICHAT + '카카오톡으로 문의하기</a>' : '') +
-          '<p class="esh-note">원거리 지역은 시공 시 출장비가 별도로 발생합니다</p>' +
         '</div>' +
         '<div class="esh-foot"><button type="button" data-esh="today">' + IBOX + '오늘 하루 보지 않기</button><button type="button" data-esh="close">닫기</button></div>' +
         decoSVG() +
-        '<div class="esh-tag"><div class="esh-tag-bg"></div><div class="esh-tag-line"></div><div class="esh-tag-hole"></div><div class="esh-tag-in"><span class="t1">FREE</span><span class="t2">실측 방문</span><span class="t3">무료</span><span class="t4">~ 11.30</span></div></div>' +
+        '<div class="esh-tag"><div class="esh-tag-bg"></div><div class="esh-tag-line"></div><div class="esh-tag-hole"></div><div class="esh-tag-in"><span class="t1">FREE</span><span class="t2">실측 방문</span><span class="t3">무료</span><span class="t4">~ 12.31</span></div></div>' +
         '<span class="esh-handle"></span>' +
         '<button type="button" class="esh-x" aria-label="팝업 닫기" data-esh="close"><span>' + IX + '</span></button>' +
       '</div>';
 
     var mini = document.createElement('button');
     mini.type = 'button'; mini.className = 'esh-mini'; mini.setAttribute('aria-label', '연말 프로모션 다시 보기: 실측 방문 무료');
-    mini.innerHTML = IORN + '<span class="m-t"><span class="m1">실측 방문 무료</span><span class="m2">~ 11.30 · HOLIDAY</span></span><span class="m-up">' + IUP + '</span>';
+    mini.innerHTML = IORN + '<span class="m-t"><span class="m1">실측 방문 무료</span><span class="m2">~ 12.31 · HOLIDAY</span></span><span class="m-up">' + IUP + '</span>';
 
     document.body.appendChild(scrim); document.body.appendChild(root); document.body.appendChild(mini);
 

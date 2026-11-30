@@ -154,7 +154,7 @@ setTimeout(add,1000);})();
 <link rel="stylesheet" href="assets/css/portfolio.css?v=${ASSET_V}">
 ${o.quietPopup ? QUIET_POPUP : ''}
 <script src="assets/js/inquiry-widget.js" defer></script>
-<script src="assets/js/holiday-popup.js?v=20261110b" defer></script>
+<script src="assets/js/holiday-popup.js?v=20261130" defer></script>
 <script src="assets/js/login-modal.js" defer></script>
 <script src="assets/js/search-overlay.js" defer></script>
 <script src="js/i18n-portfolio.js" defer></script>
