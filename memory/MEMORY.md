@@ -26,6 +26,8 @@
 
 - `eunsung-homepage`: 실사진(라이프스타일/쇼룸 등 마케팅용 컷)이 부족함 — 현재 `images/`엔 시공 중(보양필름·박스 그대로) 사진뿐. 새 사진 필요한 요청 오면 kevin에게 확보 방법부터 확인할 것
 
+- 사내 앱 `은성 워크`는 `scandi/work/` (주소 `/work/`), 빌드 없음. 서버는 홈페이지와 **다른** Supabase 프로젝트 `eunsung-work` — 구조는 [work-backend/README.md](../work-backend/README.md). 접속코드는 저장소에 적지 않는다
+
 ## 도구 & 워크플로우
 
 - holiday-popup.js 를 고치면 `?v=` 를 올린다 — 손으로 쓴 페이지 9개 + `scripts/build-portfolio.js` 안의 참조(고친 뒤 다시 빌드). 기간은 `CONFIG.END_AT` 도 같이 볼 것 (2026-11-30)
