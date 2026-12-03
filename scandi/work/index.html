@@ -7,6 +7,7 @@
 <meta name="robots" content="noindex,nofollow,noarchive">
 <meta name="referrer" content="no-referrer">
 <meta name="theme-color" content="#FFFFFF">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="은성 워크">
@@ -21,26 +22,13 @@
 @font-face{font-family:"Pretendard";font-weight:600;font-style:normal;font-display:swap;src:url("fonts/Pretendard-SemiBold.subset.woff2") format("woff2")}
 @font-face{font-family:"Pretendard";font-weight:700;font-style:normal;font-display:swap;src:url("fonts/Pretendard-Bold.subset.woff2") format("woff2")}
 :root{
+  color-scheme:light;   /* 기기가 어두운 모드여도 항상 흰 바탕으로 보인다 */
   /* 은성 워크: 흰 바탕, 먹색 글자, 가는 선. 색은 실측·가공·시공을 가르는 작은 점에만 쓴다. 휴대폰은 아래 탭, PC는 왼쪽 메뉴 */
   --bg:#FFFFFF;--panel:#F6F6F4;--panel2:#EDEDEA;--ink:#141414;--ink2:#565654;--ink3:#767673;--line:#EAEAE7;--line2:#D8D8D4;
   --accent:#96683A;--btn:#141414;--btn-ink:#FFFFFF;--danger:#B3261E;
   --c-measure:#5E8B6C;--c-fab:#C29A3E;--c-install:#B5643B;--c-etc:#A3A39F;--c-draw:#6E6E6A;
   --font:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",system-ui,sans-serif;
   --r:16px;--r2:12px;
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    color-scheme:dark;
-    --bg:#101010;--panel:#191918;--panel2:#242422;--ink:#F3F3F1;--ink2:#BBBBB7;--ink3:#8F8F8B;--line:#282826;--line2:#3B3B38;
-    --accent:#D0A77C;--btn:#F3F3F1;--btn-ink:#141414;--danger:#FF8A7A;
-    --c-measure:#7FB08D;--c-fab:#DDB85C;--c-install:#D98558;--c-etc:#7E7E7A;--c-draw:#A6A6A2;
-  }
-}
-:root[data-theme="dark"]{
-  color-scheme:dark;
-  --bg:#101010;--panel:#191918;--panel2:#242422;--ink:#F3F3F1;--ink2:#BBBBB7;--ink3:#8F8F8B;--line:#282826;--line2:#3B3B38;
-  --accent:#D0A77C;--btn:#F3F3F1;--btn-ink:#141414;--danger:#FF8A7A;
-  --c-measure:#7FB08D;--c-fab:#DDB85C;--c-install:#D98558;--c-etc:#7E7E7A;--c-draw:#A6A6A2;
 }
 
 *{box-sizing:border-box}
