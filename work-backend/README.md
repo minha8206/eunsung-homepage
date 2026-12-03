@@ -13,7 +13,8 @@
 - 접속코드는 저장소 어디에도 적지 않는다. DB에는 sha256 값만 있다(`app.config` 의 `code_hash`).
   바꾸려면: `update app.config set value = encode(sha256(convert_to('새코드','UTF8')),'hex') where key = 'code_hash';`
 - `seed.js` 는 서버가 비어 있는 첫날 한 번만 올라간다(`meta/seed` 문서가 생기면 다시 안 올림). 그 뒤로 컬러·사례를 바꾸려면 앱 안에서 고치거나 `app.docs` 를 직접 고친다.
-- 자료 구조: `app.docs(kind, id, data)` 한 표. kind = staff, color, book, event, term, project, log(현장 기록), notice, ack(공지 확인), meta.
+- 자료 구조: `app.docs(kind, id, data)` 한 표. kind = staff, color, book, event, term, project, log(현장 기록), notice, ack(공지 확인), req(요청·건의), meta. 새 종류는 소문자 이름이면 서버 함수를 고치지 않고 쓸 수 있다.
+- 요청·건의(req): 답글은 문서 안에 `r_<id>` 칸으로 하나씩 둔다(동시에 달아도 서로 안 지워짐). 새 요청 알림은 직원 정보에서 '요청·건의 담당'을 켠 사람에게 간다(아무도 없으면 전체).
 - 기기는 30초마다 `work_pull` 로 바뀐 것만 받고, 고친 칸만 `work_save` 로 올린다.
 - `sw.js` 의 캐시 이름(`ew-v1`)을 올리면 기기에 담아 둔 옛 사진·글꼴을 비운다.
 

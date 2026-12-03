@@ -83,7 +83,7 @@ begin
   for o in select value from jsonb_array_elements(p_ops) loop
     k := o->>'k'; i := o->>'i'; d := coalesce(o->'d', '{}'::jsonb);
     if k is null or i is null or length(i) = 0 or length(i) > 160
-       or k not in ('staff','color','book','event','term','project','log','notice','ack','meta')
+       or k !~ '^[a-z]{2,16}$'
        or jsonb_typeof(d) <> 'object' then
       raise exception 'bad_ops';
     end if;
