@@ -51,11 +51,12 @@ const IC={
 const ic=(n,s)=>`<svg class="ic" width="${s||22}" height="${s||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
 
 /* ───────── 기준 값 ───────── */
-const ST=[{k:'inquiry',n:'문의',step:0},{k:'measure',n:'실측',step:1},{k:'drawing',n:'도면',step:2},{k:'fab',n:'가공 중',step:3},{k:'ready',n:'시공 예정',step:4},{k:'install',n:'시공 중',step:4},{k:'done',n:'완료',step:5}];
-const STEPS=['문의','실측','도면','가공','시공','완료'];
-const NEXT={inquiry:['measure','실측 일정 잡기'],measure:['drawing','실측 끝 · 도면 작업으로'],drawing:['fab','도면 확정 · 가공 시작'],fab:['ready','가공 끝 · 시공 대기로'],ready:['install','시공 시작'],install:['done','시공 완료']};
-const STLOG={inquiry:'문의 접수',measure:'실측 단계',drawing:'도면 작업',fab:'가공 시작',ready:'가공 완료 · 시공 대기',install:'시공 시작',done:'시공 완료'};
-const FEEDTXT={inquiry:'문의를 등록했어요',measure:'실측 단계로 넘겼어요',drawing:'도면 작업을 시작했어요',fab:'가공을 시작했어요',ready:'가공을 마쳤어요',install:'시공을 시작했어요',done:'시공을 완료했어요'};
+const ST=[{k:'inquiry',n:'문의',step:0},{k:'measure',n:'실측',step:1},{k:'fab',n:'가공',step:2},{k:'install',n:'시공',step:3},{k:'done',n:'완료',step:4}];
+const OLDST={drawing:{k:'drawing',n:'도면',step:1},ready:{k:'ready',n:'시공 예정',step:2}};   /* 예전 7단계 때 남은 기록을 읽기 위한 이름 */
+const STEPS=['문의','실측','가공','시공','완료'];
+const NEXT={inquiry:['measure','실측 일정 잡기'],measure:['fab','도면 확정 · 가공으로'],fab:['install','시공 시작'],install:['done','시공 완료']};
+const STLOG={inquiry:'문의 접수',measure:'실측 단계',drawing:'도면 작업',fab:'가공 단계',ready:'가공 완료 · 시공 대기',install:'시공 시작',done:'시공 완료'};
+const FEEDTXT={inquiry:'문의를 등록했어요',measure:'실측 단계로 넘겼어요',drawing:'도면 작업을 시작했어요',fab:'가공 단계로 넘겼어요',ready:'가공을 마쳤어요',install:'시공을 시작했어요',done:'시공을 완료했어요'};
 const EV={measure:'실측',install:'시공',fab:'가공',etc:'기타'};
 const MATS=['포세린','비아테라','하이막스','BMC'];
 const TONES=['화이트','베이지','그레이','블랙'];
@@ -106,7 +107,7 @@ const staff=id=>DB.staff.find(s=>s.id===id)||{id:'',name:id?'이름 없음':'은
 const me=()=>staff(DB.me);
 const proj=id=>DB.projects.find(p=>p.id===id);
 const color=id=>DB.colors.find(c=>c.id===id);
-const stOf=k=>ST.find(s=>s.k===k)||ST[0];
+const stOf=k=>ST.find(s=>s.k===k)||OLDST[k]||ST[0];
 const stl=k=>`<span class="st"><i class="dot d-${k}"></i>${stOf(k).n}</span>`;
 const kdl=k=>`<span class="st"><i class="dot d-${k}"></i>${EV[k]}</span>`;
 const av=(id,cls)=>{const s=staff(id);return `<span class="av ${cls||''}" aria-hidden="true">${esc(cls==='xs'?s.name.slice(0,1):s.name.slice(-2))}</span>`};
@@ -123,22 +124,22 @@ const uploader=p=>{const l=p.log.filter(l=>l.kind==='post'&&l.files.some(f=>f.ki
 const sortedNotices=()=>DB.notices.slice().sort((a,b)=>(b.pin-a.pin)||b.at.localeCompare(a.at));
 
 /* 일정에 맞춰 단계를 자동으로 넘긴다: 사람이 단추를 누르지 않아도 굴러가게 */
-const RK={inquiry:0,measure:1,drawing:2,fab:3,ready:4,install:5,done:6};
+const RK={inquiry:0,measure:1,fab:2,install:3,done:4};
+function fixStatus(p){if(p.status==='drawing')p.status=countFiles(p,'drawing')?'fab':'measure';else if(p.status==='ready')p.status='fab'}
 function autoStep(p){
  if(p.pin||p.status==='done')return null;
  const s=p.status,end=p.installEnd||p.installDate;
  if(s==='install'&&end&&end<TODAY&&countFiles(p,'photo'))return ['done',addDays(end,1)+'T00:00'];
- if((s==='fab'||s==='ready')&&p.installDate&&p.installDate<=TODAY)return ['install',p.installDate+'T00:00'];
- if(s==='fab'&&p.fabEnd&&p.fabEnd<TODAY)return ['ready',addDays(p.fabEnd,1)+'T00:00'];
- if((s==='measure'||s==='drawing')&&p.fabStart&&p.fabStart<=TODAY)return ['fab',p.fabStart+'T00:00'];
- if(s==='measure'&&p.measureDate&&p.measureDate<TODAY)return ['drawing',addDays(p.measureDate,1)+'T00:00'];
+ if(s!=='install'&&p.installDate&&p.installDate<=TODAY)return ['install',p.installDate+'T00:00'];
+ if(s==='measure'&&p.fabStart&&p.fabStart<=TODAY)return ['fab',p.fabStart+'T00:00'];
+ if((s==='inquiry'||s==='measure')&&countFiles(p,'drawing'))return ['fab',nowT()];
  if(s==='inquiry'&&p.measureDate)return ['measure',nowT()];
  return null;
 }
 function autoAll(){
  let n=0;
  DB.projects.forEach(p=>{
-  let g=0,st;
+  let g=0,st;const was=p.status;fixStatus(p);if(p.status!==was)n++;
   while((st=autoStep(p))&&g++<6){
    p.status=st[0];{const lid='a-'+p.id+'-'+st[0]+'-'+st[1].slice(0,10);if(!p.log.some(l=>l.id===lid))p.log.push({id:lid,t:st[1],by:'',kind:'status',to:st[0],text:'',auto:true})}
    if(st[0]==='done'){p.doneDate=p.installEnd||p.installDate||TODAY;p.showcase=true}
@@ -151,9 +152,8 @@ function autoAll(){
 /* 일정을 뒤로 미루면 단계도 따라서 되돌린다 */
 function autoBack(p){
  let to='';
- if(p.status==='install'&&p.installDate>TODAY)to=(p.fabEnd&&p.fabEnd>=TODAY)?'fab':'ready';
- else if(p.status==='ready'&&p.fabEnd&&p.fabEnd>=TODAY)to='fab';
- else if(p.status==='fab'&&p.fabStart>TODAY)to='drawing';
+ if(p.status==='install'&&p.installDate>TODAY)to=(countFiles(p,'drawing')||(p.fabStart&&p.fabStart<=TODAY))?'fab':p.measureDate?'measure':'inquiry';
+ else if(p.status==='fab'&&p.fabStart&&p.fabStart>TODAY&&!countFiles(p,'drawing'))to=p.measureDate?'measure':'inquiry';
  if(to){p.status=to;p.log.push({id:uid(),t:nowT(),by:'',kind:'status',to,text:'일정이 바뀌어 단계를 되돌렸습니다.',auto:true})}
 }
 /* 누군가 한 번 봐 줘야 하는 현장 */
@@ -165,7 +165,8 @@ function needs(){
   if(!p.team.length)m='담당자가 없어요';
   else if(s==='inquiry'&&dayDiff(TODAY,p.inquiryDate)>=3)m='문의 '+dayDiff(TODAY,p.inquiryDate)+'일째인데 실측 날짜가 없어요';
   else if(s==='measure'&&!p.measureDate)m='실측 날짜가 없어요';
-  else if(s==='ready'&&!p.installDate)m='시공 날짜가 없어요';
+  else if(s==='measure'&&dayDiff(TODAY,p.measureDate)>=5)m='실측하고 '+dayDiff(TODAY,p.measureDate)+'일째인데 도면이 없어요';
+  else if(s==='fab'&&!p.installDate)m='시공 날짜가 없어요';
   else if(s==='install'&&end&&end<TODAY)m='시공 날짜가 지났어요. 사진을 올리면 완료됩니다';
   else if(p.pin)m='자동 넘김을 멈춰 둔 현장이에요';
   if(m)out.push({p,m});
@@ -288,7 +289,7 @@ const inp=(id,label,val,o)=>{o=o||{};return fld(id,label,`<input id="${id}" name
 const sel=(id,label,opts,val,o)=>{o=o||{};return fld(id,label,`<select id="${id}" name="${nm(id)}" ${o.c?`data-c="${o.c}"`:''}>${opts.map(x=>{const a=Array.isArray(x)?x:[x,x];return `<option value="${esc(a[0])}" ${a[0]===val?'selected':''}>${esc(a[1])}</option>`}).join('')}</select>`)};
 const area=(id,label,val,o)=>{o=o||{};return fld(id,label,`<textarea id="${id}" name="${nm(id)}" rows="${o.rows||4}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}>${esc(val||'')}</textarea>`,o.req)};
 const teamChecks=picked=>TEAMS.map(t=>`<div class="tgroup"><span class="meta">${t}</span><div class="checks">${DB.staff.filter(s=>s.team===t).map(s=>`<label class="chk"><input type="checkbox" name="team" value="${s.id}" id="tm-${s.id}" ${picked.includes(s.id)?'checked':''}><span>${esc(s.name)}</span></label>`).join('')}</div></div>`).join('');
-const colorOpts=(mat,val)=>`<option value="">아직 못 정함</option>`+DB.colors.filter(c=>!mat||mat==='미정'||c.mat===mat).map(c=>`<option value="${c.id}" ${c.id===val?'selected':''}>${esc(c.name)}${c.thick?' '+esc(c.thick):''} (${esc(c.mat)})</option>`).join('');
+const colorOpts=(mat,val)=>`<option value="">아직 못 정함</option><option value="__etc" ${val==='__etc'?'selected':''}>기타 (직접 입력)</option>`+DB.colors.filter(c=>!mat||mat==='미정'||c.mat===mat).map(c=>`<option value="${c.id}" ${c.id===val?'selected':''}>${esc(c.name)}${c.thick?' '+esc(c.thick):''} (${esc(c.mat)})</option>`).join('');
 const siteRows=ps=>`<div class="list">${ps.map(p=>`<button class="row" data-a="openSite" data-id="${p.id}"><span class="row-b"><b>${esc(p.title)}</b><span class="meta num">${esc(keyDate(p))}</span></span>${stl(p.status)}</button>`).join('')}</div>`;
 
 /* ───────── 화면 ───────── */
@@ -315,48 +316,47 @@ V.home=()=>{
   <section class="h-sched"><div class="sec-h"><h2>오늘 일정</h2><span class="sec-links"><button class="link" data-a="copyToday">카톡용 복사</button><button class="link" data-a="go" data-v="calendar">달력 보기 ${ic('chev',16)}</button></span></div>
    ${today.length?`<ul class="list">${today.map(e=>evRow(e)).join('')}</ul>`:`<p class="empty box">오늘 잡힌 일정이 없어요.</p>`}</section>
   <section class="h-stats"><div class="sec-h"><h2>진행 현황</h2><button class="link" data-a="go" data-v="sites">현장 전체 ${ic('chev',16)}</button></div>
-   <div class="stats">${['inquiry','measure','drawing','fab','ready','install'].map(k=>`<button class="stat" data-a="sitesBy" data-k="${k}" aria-label="${stOf(k).n} ${cntOf(k)}곳 보기">${stl(k)}<b class="num">${cntOf(k)}</b><span class="stat-go">보기 ${ic('chev',14)}</span></button>`).join('')}</div></section>
+   <div class="stats">${['inquiry','measure','fab','install'].map(k=>`<button class="stat" data-a="sitesBy" data-k="${k}" aria-label="${stOf(k).n} ${cntOf(k)}곳 보기">${stl(k)}<b class="num">${cntOf(k)}</b><span class="stat-go">보기 ${ic('chev',14)}</span></button>`).join('')}</div></section>
   <section class="h-news"><div class="sec-h"><h2>새 소식</h2><button class="link" data-a="go" data-v="notices">공지 전체 ${ic('chev',16)}</button></div>
    <ul class="list">${unread.map(x=>`<li><button class="row top" data-a="openNotice" data-id="${x.id}"><span class="av sm">${ic('bell',16)}</span><span class="row-b"><b>${esc(x.title)}</b><span class="meta">${esc(x.kind)} · ${esc(staff(x.by).name)} · <em class="un">안 읽음</em></span></span><time class="meta num">${rel(x.at)}</time></button></li>`).join('')}${feed().slice(0,5).map(feedRow).join('')}</ul></section>
  </div>`;
 };
 
 /* 현장 */
-const RANK=['install','ready','fab','drawing','measure','inquiry','done'];
-const sortKey=p=>({inquiry:p.inquiryDate,measure:p.measureDate,drawing:p.installDate,fab:p.installDate||p.fabEnd,ready:p.installDate,install:p.installDate}[p.status]||'9999');
+const RANK=['install','fab','measure','inquiry','done'];
+const sortKey=p=>({inquiry:p.inquiryDate,measure:p.measureDate,fab:p.installDate||p.fabEnd,install:p.installDate}[p.status]||'9999');
 const siteSort=(a,b)=>(RANK.indexOf(a.status)-RANK.indexOf(b.status))||(a.status==='done'?(b.doneDate||'').localeCompare(a.doneDate||''):sortKey(a).localeCompare(sortKey(b)));
 function keyDate(p){
  switch(p.status){
   case'inquiry':return '문의 접수 '+fmtS(p.inquiryDate)+(p.source?' · '+p.source:'');
-  case'measure':return p.measureDate?'실측 '+fmtS(p.measureDate)+' '+(p.measureTime||''):'실측 날짜 미정';
-  case'drawing':return p.installDate?'도면 작업 중 · 시공 희망 '+fmtS(p.installDate):'도면 작업 중';
-  case'fab':return '가공 '+(range(p.fabStart,p.fabEnd)||'날짜 미정')+(p.installDate?' · 시공 '+fmtS(p.installDate):'');
-  case'ready':case'install':return p.installDate?'시공 '+range(p.installDate,p.installEnd)+' '+(p.installTime||''):'시공 날짜 미정';
+  case'measure':return !p.measureDate?'실측 날짜 미정':p.measureDate<TODAY?'실측 '+fmtS(p.measureDate)+' 완료 · 도면 대기':'실측 '+fmtS(p.measureDate)+' '+(p.measureTime||'');
+  case'fab':return (p.fabStart?'가공 '+range(p.fabStart,p.fabEnd)+' · ':'')+(p.installDate?'시공 '+range(p.installDate,p.installEnd)+' '+(p.installTime||''):'시공 날짜 미정');
+  case'install':return p.installDate?'시공 '+range(p.installDate,p.installEnd)+' '+(p.installTime||''):'시공 날짜 미정';
   default:return '완료 '+fmtS(p.doneDate);
  }
 }
 function dchip(p){
- const d={measure:p.measureDate,fab:p.installDate,ready:p.installDate,install:p.installDate}[p.status];
+ const d={measure:p.measureDate,fab:p.installDate,install:p.installDate}[p.status];
  if(!d)return'';
  const n=dayDiff(d,TODAY),what=p.status==='measure'?'실측':'시공';
  if(p.status==='install'&&n<=0)return (p.installEnd||p.installDate)>=TODAY?`<span class="dday hot">오늘 시공</span>`:'';
- if(n<0)return `<span class="dday late">${what} 날짜 지남</span>`;
+ if(n<0)return p.status==='measure'?`<span class="dday">도면 대기</span>`:`<span class="dday late">${what} 날짜 지남</span>`;
  return `<span class="dday ${n<=1?'hot':''}">${what} ${n===0?'오늘':n===1?'내일':n+'일 뒤'}</span>`;
 }
 function siteRow(p){
  const c=color(p.color);
  return `<li><button class="site" data-a="openSite" data-id="${p.id}">
   <span class="row-b"><b>${esc(p.title)}</b><span class="meta">${esc([p.region,p.item,p.team.length?staffNames(p.team,2):'담당자 미정'].filter(Boolean).join(' · '))}</span></span>
-  <span class="site-c">${c?sw(c.id,'sm')+`<span>${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span>`:`<span class="tbd">${esc(p.mat?p.mat+' · 컬러 미정':'소재 미정')}</span>`}</span>
+  <span class="site-c">${c?sw(c.id,'sm')+`<span>${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span>`:p.colorText?`<span>${esc((p.mat?p.mat+' · ':'')+p.colorText)}</span>`:`<span class="tbd">${esc(p.mat?p.mat+' · 컬러 미정':'소재 미정')}</span>`}</span>
   <span class="site-d num">${esc(keyDate(p))}</span>
   ${dchip(p)||'<span class="dday"></span>'}
   ${ic('chev',18)}</button></li>`;
 }
-const bcard=p=>{const c=color(p.color);return `<button class="bcard" data-a="openSite" data-id="${p.id}"><b>${esc(p.title)}</b><span class="meta">${esc([p.region,p.item].filter(Boolean).join(' · '))}</span>${c?`<span class="site-c">${sw(c.id,'sm')}<span>${esc(c.name)}</span></span>`:''}<span class="meta num">${esc(keyDate(p))}</span>${dchip(p)}</button>`};
+const bcard=p=>{const c=color(p.color);return `<button class="bcard" data-a="openSite" data-id="${p.id}"><b>${esc(p.title)}</b><span class="meta">${esc([p.region,p.item].filter(Boolean).join(' · '))}</span>${c?`<span class="site-c">${sw(c.id,'sm')}<span>${esc(c.name)}</span></span>`:p.colorText?`<span class="site-c"><span>${esc(p.colorText)}</span></span>`:''}<span class="meta num">${esc(keyDate(p))}</span>${dchip(p)}</button>`};
 function sitesFiltered(){
  const f=S.pf,q=f.q.trim().toLowerCase();
  let a=DB.projects.filter(p=>f.status==='active'?p.status!=='done':p.status===f.status);
- if(q)a=a.filter(p=>[p.title,p.client,p.region,p.addr,p.item,p.mat,(color(p.color)||{}).name||''].join(' ').toLowerCase().includes(q));
+ if(q)a=a.filter(p=>[p.title,p.client,p.region,p.addr,p.item,p.mat,(color(p.color)||{}).name||p.colorText||''].join(' ').toLowerCase().includes(q));
  return a.sort(siteSort);
 }
 function sitesList(){
@@ -399,10 +399,8 @@ const autoNote=p=>{
  if(p.pin)return '자동 넘김을 멈춰 뒀어요. 일정을 바꾸면 다시 일정대로 넘어갑니다.';
  switch(p.status){
   case'inquiry':return '실측 날짜를 잡으면 자동으로 실측 단계가 됩니다.';
-  case'measure':return p.measureDate?fmtS(p.measureDate)+' 실측이 지나면 자동으로 도면 단계가 됩니다.':'실측 날짜를 잡아 주세요.';
-  case'drawing':return p.fabStart?fmtS(p.fabStart)+'에 자동으로 가공 중이 됩니다.':'가공 시작일을 잡으면 그날 자동으로 가공 중이 됩니다. 도면만 올려 두세요.';
-  case'fab':return p.fabEnd?fmtS(p.fabEnd)+' 가공이 끝나면 자동으로 시공 예정이 됩니다.':'가공 끝나는 날을 잡으면 자동으로 넘어갑니다.';
-  case'ready':return p.installDate?fmtS(p.installDate)+'에 자동으로 시공 중이 됩니다.':'시공 날짜를 잡아 주세요.';
+  case'measure':return !p.measureDate?'실측 날짜를 잡아 주세요.':'도면을 올리면 자동으로 가공 단계가 됩니다.';
+  case'fab':return p.installDate?fmtS(p.installDate)+'에 자동으로 시공 단계가 됩니다.':'시공 날짜를 잡으면 그날 자동으로 시공 단계가 됩니다.';
   case'install':return '시공 사진을 올리면 완료로 바꿀지 한 번 물어봅니다.';
   default:return '시공까지 모두 끝난 현장입니다.';
  }
@@ -410,12 +408,12 @@ const autoNote=p=>{
 V.site=()=>{
  const p=proj(S.pid);if(!p)return `<p class="empty box">현장을 찾을 수 없어요.</p>`;
  const c=color(p.color),cur=stOf(p.status),nx=NEXT[p.status],files=allFiles(p),dws=files.filter(f=>f.kind==='drawing'),phs=files.filter(f=>f.kind==='photo');
- const dates=[p.inquiryDate,p.measureDate,'',p.fabStart,p.installDate,p.doneDate],tbd='<span class="tbd">미정</span>';
+ const dates=[p.inquiryDate,p.measureDate,p.fabStart,p.installDate,p.doneDate],tbd='<span class="tbd">미정</span>';
  return `
  <div class="d-top"><button class="btn ghost" data-a="back">${ic('back',18)} ${BACKN[S.back]||'뒤로'}</button><span class="d-acts"><button class="btn sm primary d-only" data-a="toComposer">글·사진 올리기</button><button class="btn sm" data-a="editSite" data-id="${p.id}">정보 수정</button></span></div>
  <header class="d-h">${stl(p.status)}<h1>${esc(p.title)}</h1><p class="sub">${esc([p.region,p.item,p.mat].filter(Boolean).join(' · '))}</p></header>
  <section class="card">
-  <ol class="steps" aria-label="진행 단계">${STEPS.map((n,i)=>{const dn=p.status==='done'||i<cur.step,now=!dn&&i===cur.step;return `<li class="${dn?'done':now?'now':''}"><span class="sdot">${dn?ic('check',14):i+1}</span><span class="sl">${now&&i===4?cur.n:n}</span><span class="sd num">${fmtMD(dates[i])}</span></li>`}).join('')}</ol>
+  <ol class="steps" aria-label="진행 단계">${STEPS.map((n,i)=>{const dn=p.status==='done'||i<cur.step,now=!dn&&i===cur.step;return `<li class="${dn?'done':now?'now':''}"><span class="sdot">${dn?ic('check',14):i+1}</span><span class="sl">${n}</span><span class="sd num">${fmtMD(dates[i])}</span></li>`}).join('')}</ol>
   <div class="next"><p class="auto-note">${ic(p.status==='done'?'check':'calendar',18)}<span>${esc(autoNote(p))}</span></p><span class="next-b">${nx?`<button class="btn sm" data-a="advance" data-id="${p.id}">지금 넘기기</button>`:''}<button class="btn sm ghost" data-a="pickStatus" data-id="${p.id}">단계 직접 바꾸기</button></span></div>
  </section>
  <div class="d-grid">
@@ -429,7 +427,7 @@ V.site=()=>{
      ${p.client?`<dt>고객</dt><dd>${esc(p.client)}</dd>`:''}
      ${p.phone?`<dt>연락처</dt><dd><a class="tel num" href="tel:${tel(p.phone)}">${esc(p.phone)}</a> <button class="mini" data-a="copy" data-t="${esc(p.phone)}">복사</button></dd>`:''}
      <dt>품목</dt><dd>${esc(p.item||'미정')}</dd>
-     <dt>소재·컬러</dt><dd>${c?`<button class="colorlink" data-a="openColor" data-id="${c.id}">${sw(c.id,'sm')}<span>${esc(p.mat)} · ${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span></button>`:esc(p.mat||'소재 미정')+' <span class="tbd">· 컬러 미정</span>'}</dd>
+     <dt>소재·컬러</dt><dd>${c?`<button class="colorlink" data-a="openColor" data-id="${c.id}">${sw(c.id,'sm')}<span>${esc(p.mat)} · ${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span></button>`:p.colorText?esc((p.mat?p.mat+' · ':'')+p.colorText):esc(p.mat||'소재 미정')+' <span class="tbd">· 컬러 미정</span>'}</dd>
      ${p.source?`<dt>문의 경로</dt><dd>${esc(p.source)}</dd>`:''}
      <dt>등록</dt><dd>${esc(staff(p.by).name)}${p.inquiryDate?` · <span class="num">${fmtDate(p.inquiryDate)}</span>`:p.sys?' · 홈페이지 시공 사례':''}</dd>
     </dl>
@@ -515,11 +513,11 @@ function noticeForm(n){
 /* 시공 사례 */
 function casesList(){
  const f=S.caf,q=f.q.trim().toLowerCase();
- const a=DB.projects.filter(p=>p.status==='done'&&p.showcase&&(f.mat==='전체'||p.mat===f.mat)&&(!q||[p.title,p.region,p.item,p.mat,(color(p.color)||{}).name||''].join(' ').toLowerCase().includes(q))).sort((x,y)=>(y.doneDate||'').localeCompare(x.doneDate||''));
+ const a=DB.projects.filter(p=>p.status==='done'&&p.showcase&&(f.mat==='전체'||p.mat===f.mat)&&(!q||[p.title,p.region,p.item,p.mat,(color(p.color)||{}).name||p.colorText||''].join(' ').toLowerCase().includes(q))).sort((x,y)=>(y.doneDate||'').localeCompare(x.doneDate||''));
  if(!a.length)return `<p class="empty box">조건에 맞는 시공 사례가 없어요.</p>`;
  return `<div class="gal">${a.map(p=>{const hs=allFiles(p).filter(x=>x.kind==='photo'),c=color(p.color);
   return `<button class="case" data-a="openCase" data-id="${p.id}"><span class="case-img">${hs[0]?`<img src="${fileSrc(hs[0],1)}" alt="" loading="lazy">`:`<span class="noimg tx-${p.color}"></span>`}<span class="c-n num">사진 ${hs.length}</span></span>
-  <span class="case-b"><b>${esc(p.title)}</b><span class="meta num">${esc([p.region,fmtDate(p.doneDate)].filter(Boolean).join(' · '))}</span><span class="site-c">${sw(p.color,'sm')}<span>${esc(p.mat)}${c?' · '+esc(c.name):''}</span></span><span class="meta">${esc(staff(uploader(p)).name)} 올림</span></span></button>`}).join('')}</div>`;
+  <span class="case-b"><b>${esc(p.title)}</b><span class="meta num">${esc([p.region,fmtDate(p.doneDate)].filter(Boolean).join(' · '))}</span><span class="site-c">${sw(p.color,'sm')}<span>${esc(p.mat)}${c?' · '+esc(c.name):p.colorText?' · '+esc(p.colorText):''}</span></span><span class="meta">${esc(staff(uploader(p)).name)} 올림</span></span></button>`}).join('')}</div>`;
 }
 V.cases=()=>`<header class="pg-h"><div><h1>시공 사례</h1><p class="sub">시공을 마치고 사진을 올린 현장이 자동으로 모입니다.</p></div><button class="btn primary" data-a="newCase">${ic('plus',18)} 지난 사례 등록</button></header>
  <div class="tools"><label class="search" for="q-cases">${ic('search',18)}<input id="q-cases" type="search" data-i="qCases" value="${esc(S.caf.q)}" placeholder="지역, 컬러, 현장 이름으로 찾기" aria-label="시공 사례 찾기"></label></div>
@@ -604,13 +602,15 @@ function staffForm(s){
 
 /* 현장·일정 폼 */
 function siteForm(p,preset){
- const isNew=!p,e=p||Object.assign({title:'',client:'',phone:'',region:'',addr:'',item:'주방 상판',mat:'포세린',color:'',source:'전화',status:'inquiry',team:[DB.me]},preset||{});
+ const isNew=!p,e=p||Object.assign({title:'',client:'',phone:'',region:'',addr:'',item:'주방 상판',mat:'포세린',color:'',source:'전화',status:'inquiry',team:[DB.me]},preset||{}),itemKnown=!e.item||ITEMS.includes(e.item),colorEtc=!e.color&&!!e.colorText;
  openSheet(isNew?(e.status==='done'?'지난 시공 사례 등록':'문의·현장 등록'):'현장 정보 수정',`
   ${inp('pf-title','현장 이름',e.title,{req:1,ph:'예) 성수동 카페 카운터'})}
-  <div class="row2">${inp('pf-region','지역',e.region,{req:1,ph:'예) 서울 성동구'})}${sel('pf-item','품목',ITEMS,e.item||'기타')}</div>
+  <div class="row2">${inp('pf-region','지역',e.region,{req:1,ph:'예) 서울 성동구'})}${sel('pf-item','품목',ITEMS.map(x=>x==='기타'?['기타','기타 (직접 입력)']:x),itemKnown?(e.item||'기타'):'기타')}</div>
+  <div id="pf-item-etc" ${!itemKnown||e.item==='기타'?'':'hidden'}>${inp('pf-itemEtc','품목 직접 입력',itemKnown?'':e.item,{ph:'예) 계단 디딤판, 벽난로 선반'})}</div>
   ${inp('pf-addr','자세한 주소',e.addr,{ph:'시공팀이 찾아갈 주소'})}
   <div class="row2">${inp('pf-client','고객·거래처',e.client)}${inp('pf-phone','고객 연락처',e.phone,{type:'tel',mode:'tel',ph:'010-0000-0000'})}</div>
-  <div class="row2">${sel('pf-mat','소재',['미정'].concat(MATS),e.mat||'미정',{c:'matSel'})}${fld('pf-color','컬러',`<select id="pf-color" name="color">${colorOpts(e.mat,e.color)}</select>`)}</div>
+  <div class="row2">${sel('pf-mat','소재',['미정'].concat(MATS),e.mat||'미정',{c:'matSel'})}${fld('pf-color','컬러',`<select id="pf-color" name="color">${colorOpts(e.mat,colorEtc?'__etc':e.color)}</select>`)}</div>
+  <div id="pf-color-etc" ${colorEtc?'':'hidden'}>${inp('pf-colorEtc','컬러 직접 입력',e.colorText||'',{ph:'예) 다른 회사 제품 이름, 고객이 가져온 자재'})}</div>
   <div class="row2">${sel('pf-source','문의 경로',SOURCES,e.source||'전화')}${isNew?sel('pf-status','지금 단계',ST.map(s=>[s.k,s.n]),e.status):''}</div>
   <fieldset><legend>담당자</legend>${teamChecks(e.team)}</fieldset>
   ${isNew?area('pf-memo','메모','',{rows:3,ph:'고객 요청, 특이한 점'}):delBtn('projects',p.id,'이 현장 지우기')}`,{form:'site',id:isNew?'':p.id,ok:isNew?'등록하기':'저장하기',focus:isNew});
@@ -663,12 +663,11 @@ function changeStatus(p,to){
  p.pin=RK[to]<RK[p.status];
  p.status=to;p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to,text:''});
  if(to==='fab'&&!p.fabStart)p.fabStart=TODAY;
- if(to==='ready'&&!p.fabEnd)p.fabEnd=TODAY;
  if(to==='install'&&!p.installDate){p.installDate=TODAY;p.installEnd=TODAY}
  let msg=`'${stOf(to).n}' 단계로 바꿨어요`;
  if(to==='done'){p.doneDate=TODAY;if(countFiles(p,'photo')){p.showcase=true;msg='시공 완료! 시공 사례에도 올렸어요'}else msg='시공 완료! 사진을 올리면 시공 사례에 실려요'}
  commit(msg);
- if((to==='measure'&&!p.measureDate)||(to==='ready'&&!p.installDate))schedForm(p.id);
+ if((to==='measure'&&!p.measureDate)||(to==='fab'&&!p.installDate))schedForm(p.id);
 }
 
 /* ───────── 누르기 동작 ───────── */
@@ -762,7 +761,7 @@ const C={
  },
  colorPhoto:async el=>{const f=el.files&&el.files[0];if(!f)return;try{S.colorPhoto=await shrink(f,900);$('#cf-photo-msg').textContent='사진을 골랐어요: '+f.name}catch(e){toast('이 파일은 열 수 없어요. 사진 파일을 골라 주세요')}},
  showcase:el=>{const p=proj(el.dataset.id);p.showcase=el.checked;save();toast(el.checked?'시공 사례에 올렸어요':'시공 사례에서 내렸어요')},
- matSel:el=>{const s=$('#pf-color');if(s)s.innerHTML=colorOpts(el.value,'')}
+ matSel:el=>{const s=$('#pf-color');if(s)s.innerHTML=colorOpts(el.value,s.value==='__etc'?'__etc':'')}
 };
 const FORMS={
  post:(fd,f)=>{
@@ -770,20 +769,23 @@ const FORMS={
   if(!text&&!S.pending.length){toast('글을 적거나 사진·도면을 골라 주세요');return}
   const had=S.pending.length,hasPhoto=S.pending.some(x=>x.kind==='photo'),hasDwg=S.pending.some(x=>x.kind==='drawing');
   let msg=had?'올렸어요':'글을 남겼어요';
-  if(hasDwg&&(p.status==='inquiry'||p.status==='measure')){p.status='drawing';p.pin=false;p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:'drawing',text:''});msg="도면을 올려서 '도면' 단계가 됐어요"}
+  if(hasDwg&&(p.status==='inquiry'||p.status==='measure')){p.status='fab';p.pin=false;p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:'fab',text:''});msg="도면을 올려서 '가공' 단계가 됐어요"}
   p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'post',text,files:S.pending.map(x=>({id:x.id,kind:x.kind,name:x.name,src:x.src}))});
   S.pending=[];S.draft='';commit(msg);
-  if(hasPhoto&&(p.status==='install'||p.status==='ready'))openSheet('시공이 끝났나요?',`<p class="sub">${esc(p.title)}</p><p>사진을 올렸어요. 시공이 모두 끝났으면 완료로 바꿔 주세요. 시공 사례에도 자동으로 올라갑니다.</p><div class="stlist"><button class="btn big primary" data-a="setStatus" data-id="${p.id}" data-k="done">네, 시공 완료</button><button class="btn big" data-a="closeSheet">아직 진행 중이에요</button></div>`);
+  if(hasPhoto&&p.status==='install')openSheet('시공이 끝났나요?',`<p class="sub">${esc(p.title)}</p><p>사진을 올렸어요. 시공이 모두 끝났으면 완료로 바꿔 주세요. 시공 사례에도 자동으로 올라갑니다.</p><div class="stlist"><button class="btn big primary" data-a="setStatus" data-id="${p.id}" data-k="done">네, 시공 완료</button><button class="btn big" data-a="closeSheet">아직 진행 중이에요</button></div>`);
  },
  site:(fd,f)=>{
   const g=k=>String(fd.get(k)||'').trim(),id=f.dataset.id;
-  const data={title:g('title'),region:g('region'),item:g('item'),addr:g('addr'),client:g('client'),phone:g('phone'),mat:g('mat')==='미정'?'':g('mat'),color:g('color'),source:g('source'),team:fd.getAll('team')};
+  const etcC=g('color')==='__etc';
+  const data={title:g('title'),region:g('region'),item:g('item')==='기타'&&g('itemEtc')?g('itemEtc'):g('item'),addr:g('addr'),client:g('client'),phone:g('phone'),mat:g('mat')==='미정'?'':g('mat'),color:etcC?'':g('color'),colorText:etcC?g('colorEtc'):'',source:g('source'),team:fd.getAll('team')};
   if(!data.title||!data.region){toast('현장 이름과 지역을 적어 주세요');return}
-  if(id){Object.assign(proj(id),data);closeSheet();commit('저장했어요');return}
+  if(etcC&&!data.colorText){toast('컬러 이름을 적어 주세요');return}
+  if(id){const q=proj(id);Object.assign(q,data);if(!q.colorText)delete q.colorText;closeSheet();commit('저장했어요');return}
   const stt=g('status')||'inquiry',p=Object.assign(BLANK(),data,{id:uid(),status:stt,by:DB.me,inquiryDate:TODAY});
   p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:'inquiry',text:g('memo')});
   if(stt!=='inquiry')p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:stt,text:''});
   if(stt==='done'){p.doneDate=TODAY;p.installDate=TODAY;p.installEnd=TODAY;p.showcase=true}
+  if(!p.colorText)delete p.colorText;
   DB.projects.push(p);autoAll();save();openSite(p.id,stt==='done'?'cases':'sites');toast(stt==='done'?'등록했어요. 사진을 올리면 시공 사례에 보여요':'등록했어요');
  },
  sched:(fd,f)=>{
@@ -880,6 +882,7 @@ function tidy(db){
  db.projects.sort((a,b)=>numOr(a.ord,-1)-numOr(b.ord,-1)||cmp(a.id,b.id));
  db.projects.forEach(p=>p.log.sort((a,b)=>cmp(a.t,b.t)||cmp(a.id,b.id)));
  db.staff.sort((a,b)=>String(a.name).localeCompare(String(b.name),'ko'));
+ db.projects.forEach(fixStatus);
 }
 function toDocs(db){
  db=db||DB;const m={};
@@ -1263,13 +1266,13 @@ FORMS.post=async(fd,f)=>{
  const p=proj(pid);if(!p){toast('그사이 이 현장이 지워졌어요');return}
  const hasPhoto=pend.some(x=>x.kind==='photo'),hasDwg=pend.some(x=>x.kind==='drawing');
  let msg=pend.length?'올렸어요':'글을 남겼어요';
- if(hasDwg&&(p.status==='inquiry'||p.status==='measure')){p.status='drawing';p.pin=false;p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:'drawing',text:''});msg="도면을 올려서 '도면' 단계가 됐어요"}
+ if(hasDwg&&(p.status==='inquiry'||p.status==='measure')){p.status='fab';p.pin=false;p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'status',to:'fab',text:''});msg="도면을 올려서 '가공' 단계가 됐어요"}
  p.log.push({id:uid(),t:nowT(),by:DB.me,kind:'post',text,files});
  const nd=files.filter(x=>x.kind==='drawing').length,nh=files.filter(x=>x.kind==='photo').length;
  noteSite(p,(text?text.replace(/\s+/g,' ').slice(0,70):'')+(nd||nh?(text?' ':'')+'('+[nh?'사진 '+nh+'장':'',nd?'도면 '+nd+'장':''].filter(Boolean).join(', ')+')':''));
  if(S.view==='site'&&S.pid===pid){S.pending=[];S.draft=''}
  commit(msg);
- if(hasPhoto&&(p.status==='install'||p.status==='ready'))openSheet('시공이 끝났나요?',`<p class="sub">${esc(p.title)}</p><p>사진을 올렸어요. 시공이 모두 끝났으면 완료로 바꿔 주세요. 시공 사례에도 자동으로 올라갑니다.</p><div class="stlist"><button class="btn big primary" data-a="setStatus" data-id="${p.id}" data-k="done">네, 시공 완료</button><button class="btn big" data-a="closeSheet">아직 진행 중이에요</button></div>`);
+ if(hasPhoto&&p.status==='install')openSheet('시공이 끝났나요?',`<p class="sub">${esc(p.title)}</p><p>사진을 올렸어요. 시공이 모두 끝났으면 완료로 바꿔 주세요. 시공 사례에도 자동으로 올라갑니다.</p><div class="stlist"><button class="btn big primary" data-a="setStatus" data-id="${p.id}" data-k="done">네, 시공 완료</button><button class="btn big" data-a="closeSheet">아직 진행 중이에요</button></div>`);
 };
 FORMS.color=async(fd,f)=>{
  const g=k=>String(fd.get(k)||'').trim(),id=f.dataset.id,data={name:g('name'),code:g('code'),mat:g('mat'),tone:g('tone'),fin:g('fin'),thick:g('thick'),size:g('size'),note:g('note'),books:fd.getAll('books')};
@@ -1390,6 +1393,12 @@ FORMS.reqReply=(fd,f)=>{
  reqNote(r,text.replace(/\s+/g,' ').slice(0,80));commit('답글을 남겼어요');openReq(r.id);
 };
 
+/* 등록 폼: '기타 (직접 입력)'을 고르면 적는 칸이 나온다 */
+document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;
+ if(t.id==='pf-item'){const b=$('#pf-item-etc');if(b){b.hidden=t.value!=='기타';if(!b.hidden){const i=$('#pf-itemEtc');if(i)i.focus()}}}
+ if(t.id==='pf-color'||t.id==='pf-mat'){const b=$('#pf-color-etc'),c=$('#pf-color');if(b&&c){b.hidden=c.value!=='__etc';if(!b.hidden&&t.id==='pf-color'){const i=$('#pf-colorEtc');if(i)i.focus()}}}
+});
+
 /* ═════════ 시작 ═════════ */
 function boot(){
  /* 아이폰은 '홈 화면에 추가'할 때 지금 주소(접속코드 포함)가 그대로 올라가도록 시작 주소 없는 설정을 쓴다 */
@@ -1404,6 +1413,7 @@ function boot(){
  if(DB.code){keepCode();sync().then(pushRefresh)}
 }
 DB=load();
+DB.projects.forEach(fixStatus);
 if(LIVE){try{const k=(new URLSearchParams(location.search).get('k')||'').trim();if(k&&k!==DB.code)DB.code=k;}catch(e){}}
 snapInit();
 applyFs();shell();texRules();
