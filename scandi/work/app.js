@@ -922,7 +922,7 @@ function applyDocs(rows,db){
   else if(r.k==='notice')set(db.notices,r.i,d,['read']);
   else if(r.k==='log'){
    db.projects.forEach(p=>{const i=p.log.findIndex(l=>l.id===r.i);if(i>=0&&(d===null||p.id!==d.pid))p.log.splice(i,1)});
-   if(d){const p=db.projects.find(x=>x.id===d.pid);if(p){const o=Object.assign({},d);delete o.pid;if(!o.files)o.files=[];const i=p.log.findIndex(l=>l.id===r.i);if(i>=0)p.log[i]=o;else p.log.push(o)}else ok=false}
+   if(d){const p=db.projects.find(x=>x.id===d.pid);if(p){const o=Object.assign({},d);delete o.pid;if(o.kind==='post'&&!o.files)o.files=[];const i=p.log.findIndex(l=>l.id===r.i);if(i>=0)p.log[i]=o;else p.log.push(o)}else ok=false}
   }
   else if(r.k==='ack'){
    const j=r.i.lastIndexOf('.'),nid=d?d.nid:r.i.slice(0,j),sid=d?d.sid:r.i.slice(j+1),n=db.notices.find(x=>x.id===nid);
