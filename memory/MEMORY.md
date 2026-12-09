@@ -33,6 +33,8 @@
 - holiday-popup.js 를 고치면 `?v=` 를 올린다 — 손으로 쓴 페이지 9개 + `scripts/build-portfolio.js` 안의 참조(고친 뒤 다시 빌드). 기간은 `CONFIG.END_AT` 도 같이 볼 것 (2026-11-30)
 - 오른쪽 아래는 플로팅 상담 버튼(.iw-root, z 9999, 높이 약 162px)·모바일 하단 CTA 바(.es-ctabar, z 9000) 자리 — 새 고정 요소(팝업 등)는 이 둘을 피하거나 같은 z 로 DOM 뒤에 붙일 것 (2026-11 holiday-popup.js)
 
+- 메인 배경음악(bgm.js, 2026-12)의 SOUND 버튼(.esb, z 8999)도 오른쪽 아래에 산다 — 데스크톱은 .iw-root(와 팝업 탭) 위, 모바일은 CTA 바·히어로 띠 위. 오른쪽 아래에 새 고정 요소를 넣으면 bgm.js 의 place() 가 그것도 피하게 고칠 것. 음원 교체·끄는 법은 [skills/web-dev/bgm.md](../skills/web-dev/bgm.md)
+
 - 모바일 메뉴(mobile-nav.js v3, 2026-11)는 CSS 를 스스로 주입한다(.mnv). site.css 의 옛 .mnav-* 는 보호 파일 2개(showroom·product-detail, ?v= 못 붙임)의 캐시된 옛 JS 용이라 그 참조를 바꾸기 전엔 지우지 말 것
 
 <!-- 도구 quirk, 유용한 패턴, 발견된 단축경로 -->
@@ -45,6 +47,9 @@
 - 원격 세션에서는 jsDelivr · Google Fonts 가 막혀 있다 — 화면 확인은 Pretendard 를 npm 으로 받아 로컬 글꼴로 깔고 본다. 연말 팝업(holiday-popup.js)은 오른쪽 아래를 크게 덮으니 새 페이지 첫 화면과 겹치는지 꼭 볼 것
 
 <!-- 실수에서 배운 것, 예상과 달랐던 것 -->
+
+- 원격 세션은 외부 사이트에서 파일(음원 등)을 못 받는다(패키지 저장소·GitHub 만 됨) — 배경음악은 GitHub 의 공개 피아노 샘플로 직접 렌더했다. 소리는 이 환경에서 들어볼 수 없으니 결과물은 kevin 에게 들려주고 확인받을 것 (2026-12 bgm)
+- iOS Safari 는 `audio.volume` 을 못 바꾼다 — 볼륨·페이드가 필요하면 Web Audio GainNode 를 사용자 동작 안에서 만들어야 한다 (2026-12 bgm.js)
 
 - AskUserQuestion에 60초간 응답 없으면 타임아웃됨 — 이미지 소스 등 진짜 막힌 결정은 최선의 판단(placeholder 등)으로 진행하고 나중에 되돌리기 쉽게 만들어둘 것
 - support.js 가 `#dc-root` 를 height:100% 로 고정한다 — x-dc 밖(뒤)에 섹션을 두면 겹치므로 그 페이지에서 `#dc-root{height:auto!important}` 로 풀 것 (2026-11 index.html)

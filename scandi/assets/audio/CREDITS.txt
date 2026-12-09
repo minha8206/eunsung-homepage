@@ -1,0 +1,12 @@
+esstone.co.kr — background music credits
+
+bgm-bach-prelude-c.mp3
+  Music:      Johann Sebastian Bach — Prelude No. 1 in C major, BWV 846
+              (The Well-Tempered Clavier, Book I, 1722). The composition is in the public domain.
+  Recording:  Made for EUNSUNG in December 2026. The score was performed by software and
+              rendered to audio with sampled piano notes; it is not a copy of any existing recording.
+  Piano:      Salamander Grand Piano V3 (Yamaha C5) samples by Alexander Holm,
+              licensed under Creative Commons Attribution 3.0 Unported (CC BY 3.0),
+              https://creativecommons.org/licenses/by/3.0/
+              Source: https://archive.org/details/SalamanderGrandPianoV3
+              The samples were pitch-mapped, mixed and given room reverberation.
