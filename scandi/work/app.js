@@ -46,7 +46,8 @@ const IC={
  pin:'<path d="M12 17v4M8 3h8l-1 6 3 4H6l3-4-1-6z"/>',
  copy:'<rect x="8" y="8" width="12" height="12" rx="2"/><path d="M16 8V6a2 2 0 00-2-2H6a2 2 0 00-2 2v8a2 2 0 002 2h2"/>',
  edit:'<path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/>',
- send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>'
+ send:'<path d="M4 12l16-8-6 16-3-7-7-1z"/>',
+ box:'<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>'
 };
 const ic=(n,s)=>`<svg class="ic" width="${s||22}" height="${s||22}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[n]||''}</svg>`;
 
@@ -66,10 +67,10 @@ const TEAMS=['경영·관리','영업·상담','가공팀','시공팀','물류·
 const CATS=['자재','가공','시공','현장'];
 const NKINDS=['공지','업데이트','안내'];
 const FSN={m:'보통',l:'크게',xl:'아주 크게'};
-const NAV=[['home','홈','home'],['sites','현장','sites'],['calendar','일정','calendar'],['notices','공지·소식','bell'],['requests','요청·건의','send'],['cases','시공 사례','image'],['colors','컬러·샘플','swatch'],['glossary','용어 사전','book'],['contacts','연락처','users']];
+const NAV=[['home','홈','home'],['sites','현장','sites'],['calendar','일정','calendar'],['notices','공지·소식','bell'],['requests','요청·건의','send'],['cases','시공 사례','image'],['colors','컬러·샘플','swatch'],['stock','재고·가격','box'],['glossary','용어 사전','book'],['contacts','연락처·조직도','users']];
 const TABS=[['home','홈','home'],['sites','현장','sites'],['calendar','일정','calendar'],['colors','컬러','swatch'],['menu','전체','menu']];
 const VIEWS=NAV.map(n=>n[0]);
-const BACKN={home:'홈',sites:'현장 목록',calendar:'일정',notices:'공지·소식',requests:'요청·건의',cases:'시공 사례',colors:'컬러·샘플',glossary:'용어 사전',contacts:'연락처'};
+const BACKN={home:'홈',sites:'현장 목록',calendar:'일정',notices:'공지·소식',requests:'요청·건의',cases:'시공 사례',colors:'컬러·샘플',stock:'재고·가격',glossary:'용어 사전',contacts:'연락처·조직도'};
 const BLANK=()=>({client:'',phone:'',region:'',addr:'',item:'',mat:'',color:'',source:'',team:[],log:[],inquiryDate:'',measureDate:'',measureTime:'',fabStart:'',fabEnd:'',installDate:'',installEnd:'',installTime:'',doneDate:'',showcase:false,by:''});
 
 /* ───────── 저장 ───────── */
@@ -289,7 +290,7 @@ const inp=(id,label,val,o)=>{o=o||{};return fld(id,label,`<input id="${id}" name
 const sel=(id,label,opts,val,o)=>{o=o||{};return fld(id,label,`<select id="${id}" name="${nm(id)}" ${o.c?`data-c="${o.c}"`:''}>${opts.map(x=>{const a=Array.isArray(x)?x:[x,x];return `<option value="${esc(a[0])}" ${a[0]===val?'selected':''}>${esc(a[1])}</option>`}).join('')}</select>`)};
 const area=(id,label,val,o)=>{o=o||{};return fld(id,label,`<textarea id="${id}" name="${nm(id)}" rows="${o.rows||4}" ${o.ph?`placeholder="${esc(o.ph)}"`:''}>${esc(val||'')}</textarea>`,o.req)};
 const teamChecks=picked=>TEAMS.map(t=>`<div class="tgroup"><span class="meta">${t}</span><div class="checks">${DB.staff.filter(s=>s.team===t).map(s=>`<label class="chk"><input type="checkbox" name="team" value="${s.id}" id="tm-${s.id}" ${picked.includes(s.id)?'checked':''}><span>${esc(s.name)}</span></label>`).join('')}</div></div>`).join('');
-const colorOpts=(mat,val)=>`<option value="">아직 못 정함</option><option value="__etc" ${val==='__etc'?'selected':''}>기타 (직접 입력)</option>`+DB.colors.filter(c=>!mat||mat==='미정'||c.mat===mat).map(c=>`<option value="${c.id}" ${c.id===val?'selected':''}>${esc(c.name)}${c.thick?' '+esc(c.thick):''} (${esc(c.mat)})</option>`).join('');
+const colorOpts=(mat,val)=>`<option value="">아직 못 정함</option><option value="__etc" ${val==='__etc'?'selected':''}>기타 (직접 입력)</option>`+DB.colors.filter(c=>!mat||mat==='미정'||c.mat===mat).map(c=>`<option value="${c.id}" ${c.id===val?'selected':''}>${esc(c.name)}${c.thick?' '+esc(c.thick):''} (${esc(c.mat)})${stkTxt(c)?' · '+stkTxt(c):''}</option>`).join('');
 const siteRows=ps=>`<div class="list">${ps.map(p=>`<button class="row" data-a="openSite" data-id="${p.id}"><span class="row-b"><b>${esc(p.title)}</b><span class="meta num">${esc(keyDate(p))}</span></span>${stl(p.status)}</button>`).join('')}</div>`;
 
 /* ───────── 화면 ───────── */
@@ -427,7 +428,7 @@ V.site=()=>{
      ${p.client?`<dt>고객</dt><dd>${esc(p.client)}</dd>`:''}
      ${p.phone?`<dt>연락처</dt><dd><a class="tel num" href="tel:${tel(p.phone)}">${esc(p.phone)}</a> <button class="mini" data-a="copy" data-t="${esc(p.phone)}">복사</button></dd>`:''}
      <dt>품목</dt><dd>${esc(p.item||'미정')}</dd>
-     <dt>소재·컬러</dt><dd>${c?`<button class="colorlink" data-a="openColor" data-id="${c.id}">${sw(c.id,'sm')}<span>${esc(p.mat)} · ${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span></button>`:p.colorText?esc((p.mat?p.mat+' · ':'')+p.colorText):esc(p.mat||'소재 미정')+' <span class="tbd">· 컬러 미정</span>'}</dd>
+     <dt>소재·컬러</dt><dd>${c?`<button class="colorlink" data-a="openColor" data-id="${c.id}">${sw(c.id,'sm')}<span>${esc(p.mat)} · ${esc(c.name)}${c.thick?' '+esc(c.thick):''}</span></button>${p.status!=='done'&&hasStk(c)?` <button class="mini" data-a="openStock" data-id="${c.id}">${stkTxt(c)}</button>`:''}`:p.colorText?esc((p.mat?p.mat+' · ':'')+p.colorText):esc(p.mat||'소재 미정')+' <span class="tbd">· 컬러 미정</span>'}</dd>
      ${p.source?`<dt>문의 경로</dt><dd>${esc(p.source)}</dd>`:''}
      <dt>등록</dt><dd>${esc(staff(p.by).name)}${p.inquiryDate?` · <span class="num">${fmtDate(p.inquiryDate)}</span>`:p.sys?' · 홈페이지 시공 사례':''}</dd>
     </dl>
@@ -597,7 +598,7 @@ function openStaff(id){
 }
 function staffForm(s){
  const e=s||{name:'',team:'시공팀',role:'',phone:'',note:''};
- openSheet(s?'직원 정보 고치기':'직원 등록',`${inp('st-name','이름',e.name,{req:1})}<div class="row2">${sel('st-team','팀',TEAMS,e.team)}${inp('st-role','직책',e.role)}</div>${inp('st-phone','전화번호',e.phone,{type:'tel',mode:'tel',req:1,ph:'010-0000-0000'})}${inp('st-note','맡은 일',e.note)}<label class="switch" for="st-req"><input type="checkbox" id="st-req" name="req" ${e.req?'checked':''}><span>요청·건의 담당 (새 요청이 올라오면 알림을 받아요)</span></label>`,{form:'staff',id:s?s.id:'',ok:s?'저장하기':'등록하기',focus:!s});
+ openSheet(s?'직원 정보 고치기':'직원 등록',`${inp('st-name','이름',e.name,{req:1})}<div class="row2">${sel('st-team','팀',TEAMS,e.team)}${inp('st-role','직급·직책',e.role,{ph:'예) 부장, 팀장, 대리'})}</div>${inp('st-phone','전화번호',e.phone,{type:'tel',mode:'tel',req:1,ph:'010-0000-0000'})}${inp('st-note','맡은 일',e.note)}<label class="switch" for="st-req"><input type="checkbox" id="st-req" name="req" ${e.req?'checked':''}><span>요청·건의 담당 (새 요청이 올라오면 알림을 받아요)</span></label>`,{form:'staff',id:s?s.id:'',ok:s?'저장하기':'등록하기',focus:!s});
 }
 
 /* 현장·일정 폼 */
@@ -646,7 +647,7 @@ function searchResults(q){
  const has=function(){return Array.prototype.join.call(arguments,' ').toLowerCase().includes(q)};
  const sec=(t,rows)=>rows.length?`<div><h3 class="mini-h">${t} <span class="num">${rows.length}</span></h3><div class="list">${rows.join('')}</div></div>`:'';
  const out=sec('현장',DB.projects.filter(p=>has(p.title,p.client,p.region,p.addr,p.item,p.mat)).map(p=>`<button class="row" data-a="openSite" data-id="${p.id}"><span class="row-b"><b>${esc(p.title)}</b><span class="meta">${esc(p.region)}</span></span>${stl(p.status)}</button>`))
-  +sec('컬러',DB.colors.filter(c=>has(c.name,c.code,c.en,c.mat,c.tone)).map(c=>`<button class="row" data-a="openColor" data-id="${c.id}">${sw(c.id)}<span class="row-b"><b>${esc(c.name)}</b><span class="meta num">${esc([c.mat,c.code].filter(Boolean).join(' · '))}</span></span></button>`))
+  +sec('컬러',DB.colors.filter(c=>has(c.name,c.code,c.en,c.mat,c.tone)).map(c=>`<button class="row" data-a="openColor" data-id="${c.id}">${sw(c.id)}<span class="row-b"><b>${esc(c.name)}</b><span class="meta num">${esc([c.mat,c.code,stkTxt(c)].filter(Boolean).join(' · '))}</span></span></button>`))
   +sec('용어',DB.terms.filter(t=>has(t.term,t.alias,t.mean)).map(t=>`<button class="row" data-a="goTerm" data-q="${esc(t.term)}"><span class="row-b"><b>${esc(t.term)}</b><span class="meta">${esc(t.mean||'뜻을 알려 주세요')}</span></span></button>`))
   +sec('직원',DB.staff.filter(s=>has(s.name,s.team,s.role,s.phone,s.note)).map(s=>`<button class="row" data-a="openStaff" data-id="${s.id}">${av(s.id,'sm')}<span class="row-b"><b>${esc(s.name)} <small>${esc(s.team)}</small></b><span class="meta num">${esc(s.phone)}</span></span></button>`))
   +sec('공지·소식',DB.notices.filter(n=>has(n.title,n.body)).map(n=>`<button class="row" data-a="openNotice" data-id="${n.id}"><span class="row-b"><b>${esc(n.title)}</b><span class="meta">${esc(n.kind)} · ${esc(staff(n.by).name)} · ${rel(n.at)}</span></span></button>`))
@@ -1153,7 +1154,7 @@ function openColor(id){
  const c=color(id);if(!c)return;
  const ps=DB.projects.filter(p=>p.color===id).sort(siteSort);
  openSheet(c.name,`<div class="swhero tx-${c.id}"></div>
-  <dl class="kv">${c.code?`<dt>코드</dt><dd class="num">${esc(c.code)}</dd>`:''}${c.en?`<dt>영문 이름</dt><dd>${esc(c.en)}</dd>`:''}<dt>소재</dt><dd>${esc(c.mat)}${c.collection?' · '+esc(c.collection):''}</dd><dt>색 계열</dt><dd>${esc(c.tone||'적지 않음')}</dd>${c.fin?`<dt>마감</dt><dd>${esc(c.fin)}</dd>`:''}${c.thick?`<dt>두께</dt><dd class="num">${esc(c.thick)}</dd>`:''}${c.size?`<dt>규격</dt><dd class="num">${esc(c.size)} mm</dd>`:''}<dt>샘플북</dt><dd>${esc(c.books.map(b=>(DB.books.find(x=>x.id===b)||{}).name).filter(Boolean).join(', ')||'없음')}</dd></dl>
+  <dl class="kv">${c.code?`<dt>코드</dt><dd class="num">${esc(c.code)}</dd>`:''}${c.en?`<dt>영문 이름</dt><dd>${esc(c.en)}</dd>`:''}<dt>소재</dt><dd>${esc(c.mat)}${c.collection?' · '+esc(c.collection):''}</dd><dt>색 계열</dt><dd>${esc(c.tone||'적지 않음')}</dd>${c.fin?`<dt>마감</dt><dd>${esc(c.fin)}</dd>`:''}${c.thick?`<dt>두께</dt><dd class="num">${esc(c.thick)}</dd>`:''}${c.size?`<dt>규격</dt><dd class="num">${esc(c.size)} mm</dd>`:''}<dt>샘플북</dt><dd>${esc(c.books.map(b=>(DB.books.find(x=>x.id===b)||{}).name).filter(Boolean).join(', ')||'없음')}</dd><dt>남은 재고</dt><dd>${hasStk(c)?`<b class="num">${c.stock}장</b> `:'<span class="tbd">안 적음</span> '}<button class="mini" data-a="openStock" data-id="${c.id}">재고·가격 보기</button></dd></dl>
   ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
   <div><h3 class="mini-h">이 컬러로 작업한 현장 <span class="num">${ps.length}</span></h3>${ps.length?siteRows(ps):`<p class="empty">아직 없어요.</p>`}</div>
   ${byline(c.by,'등록')}`,{foot:`${delBtn('colors',c.id)}<button class="btn" data-a="editColor" data-id="${c.id}">고치기</button><button class="btn" data-a="closeSheet">닫기</button>`});
@@ -1398,6 +1399,140 @@ document.addEventListener('change',e=>{const t=e.target;if(!t||!t.id)return;
  if(t.id==='pf-item'){const b=$('#pf-item-etc');if(b){b.hidden=t.value!=='기타';if(!b.hidden){const i=$('#pf-itemEtc');if(i)i.focus()}}}
  if(t.id==='pf-color'||t.id==='pf-mat'){const b=$('#pf-color-etc'),c=$('#pf-color');if(b&&c){b.hidden=c.value!=='__etc';if(!b.hidden&&t.id==='pf-color'){const i=$('#pf-colorEtc');if(i)i.focus()}}}
 });
+
+/* ═════════ 재고·가격: 컬러마다 남은 장수, 원자재 값, 파는 값 ═════════
+   컬러 문서에 칸을 더해서 둔다. 서버(표·함수)는 그대로다.
+   · 재고: stock(장), stockNote(메모), stockBy·stockAt(마지막으로 고친 사람·때), sl_<id>(고친 기록, 최근 10개)
+   · 가격: cost(원자재 값), priceRetail·priceTrade·priceHigh·priceLow·priceMin, priceUnit(기준), priceNote, priceBy·priceAt
+   계산은 하지 않는다. 적어 둔 값을 보여 주기만 한다. */
+const PRICES=[['cost','원자재 값','LX 하우시스에서 들여오는 값'],['priceRetail','소비자 가격',''],['priceTrade','업자 가격',''],['priceHigh','비싸게 팔 때',''],['priceLow','싸게 팔 때',''],['priceMin','최소 가격','이 아래로는 안 팔아요']];
+const PLIST=['cost','priceRetail','priceTrade','priceMin'];
+const PUNITS=[['장당','장당 (1장 값)'],['m당','m당 (길이 1m 값)'],['㎡당','㎡당 (넓이 1㎡ 값)']];
+const isNum=v=>typeof v==='number'&&isFinite(v);
+const won=v=>isNum(v)?v.toLocaleString('ko-KR'):'';
+const digits=v=>String(v==null?'':v).replace(/[^0-9]/g,'');
+const hasStk=c=>!!c&&isNum(c.stock);
+const hasPrice=c=>PRICES.some(p=>isNum(c[p[0]]));
+const cname=c=>c.name+(c.thick?' '+c.thick:'');
+const stkState=c=>!hasStk(c)?'none':c.stock>0?'in':'out';
+const stkTxt=c=>hasStk(c)?(c.stock>0?'재고 '+c.stock+'장':'재고 없음'):'';
+const stkLabel=c=>c.stock>0?`<span class="st"><i class="dot d-done"></i>바로 가능</span>`:`<span class="st"><i class="dot d-inquiry"></i>없음</span>`;
+const stkLogs=c=>Object.keys(c).filter(k=>k.indexOf('sl_')===0&&c[k]).map(k=>Object.assign({k},c[k])).sort((a,b)=>cmp(b.at,a.at)||cmp(b.k,a.k));
+S.sf={tab:'stock',mat:'전체',st:'all',q:''};
+
+const stockRow=c=>`<li><button class="row" data-a="openStock" data-id="${c.id}">${sw(c.id)}<span class="row-b"><b>${esc(cname(c))}</b><span class="meta num">${esc([c.code,c.mat].filter(Boolean).join(' · '))}</span>${c.stockNote?`<span class="meta">${esc(c.stockNote)}</span>`:''}</span><span class="stk">${hasStk(c)?`<b class="num">${c.stock}장</b>${stkLabel(c)}`:'<span class="tbd">안 적음</span>'}</span>${ic('chev',18)}</button></li>`;
+const priceRow=c=>`<li><button class="row prow" data-a="openStock" data-id="${c.id}">${sw(c.id)}<span class="row-b"><b>${esc(cname(c))}</b><span class="meta num">${esc([c.code,c.mat,hasPrice(c)?(c.priceUnit||'장당'):''].filter(Boolean).join(' · '))}</span></span>${hasPrice(c)?'':'<span class="stk"><span class="tbd">안 적음</span></span>'}${ic('chev',18)}${hasPrice(c)?`<span class="pcs">${PLIST.map(k=>`<span class="pc"><span class="meta">${PRICES.find(p=>p[0]===k)[1]}</span>${isNum(c[k])?`<b class="num">${won(c[k])}</b>`:'<span class="tbd">–</span>'}</span>`).join('')}</span>`:''}</button></li>`;
+function stockList(){
+ const f=S.sf,q=f.q.trim().toLowerCase(),price=f.tab==='price';
+ let a=DB.colors.filter(c=>(f.mat==='전체'||c.mat===f.mat)&&(!q||[c.name,c.code,c.en,c.mat,c.tone,c.stockNote].join(' ').toLowerCase().includes(q)));
+ if(!price&&f.st!=='all')a=a.filter(c=>stkState(c)===f.st);
+ const rank=price?(c=>hasPrice(c)?0:1):(c=>({in:0,out:1,none:2}[stkState(c)]));
+ a=a.map((c,i)=>[c,i]).sort((x,y)=>rank(x[0])-rank(y[0])||x[1]-y[1]).map(x=>x[0]);
+ if(!a.length)return `<p class="empty box">조건에 맞는 컬러가 없어요.</p>`;
+ return `<ul class="list">${a.map(price?priceRow:stockRow).join('')}</ul>`;
+}
+V.stock=()=>{
+ const f=S.sf,price=f.tab==='price',inMat=DB.colors.filter(c=>f.mat==='전체'||c.mat===f.mat),cnt=k=>inMat.filter(c=>stkState(c)===k).length;
+ const none=price?!DB.colors.some(hasPrice):!DB.colors.some(hasStk);
+ return `<header class="pg-h"><div><h1>재고·가격</h1><p class="sub">컬러마다 남은 장수와 가격을 봅니다. 가격은 회사 밖으로 보여 주지 마세요.</p></div></header>
+ <div class="tools stk-tools"><div class="seg" role="group" aria-label="보는 내용"><button class="${price?'':'on'}" data-a="stockTab" data-k="stock">남은 장수</button><button class="${price?'on':''}" data-a="stockTab" data-k="price">가격</button></div>
+  <label class="search" for="q-stock">${ic('search',18)}<input id="q-stock" type="search" data-i="qStock" value="${esc(f.q)}" placeholder="컬러 이름, 코드로 찾기" aria-label="컬러 찾기"></label></div>
+ <div class="chips" role="group" aria-label="소재 고르기">${['전체'].concat(MATS).map(m=>`<button class="chip ${f.mat===m?'on':''}" data-a="stockMat" data-k="${m}">${m==='전체'?'소재 전체':m}</button>`).join('')}</div>
+ ${price?'':`<div class="chips" role="group" aria-label="재고 상태 고르기">${[['all','전체'],['in','바로 가능'],['out','없음'],['none','안 적음']].map(c=>`<button class="chip ${f.st===c[0]?'on':''}" data-a="stockSt" data-k="${c[0]}">${c[1]}${c[0]==='all'?'':` <span class="num">${cnt(c[0])}</span>`}</button>`).join('')}</div>`}
+ ${none?`<p class="note">${price?'아직 가격을 적은 컬러가 없어요.\n컬러를 누르고 \'가격 적기\'에서 원자재 값과 파는 값을 적어 주세요.':'아직 장수를 적은 컬러가 없어요.\n컬러를 눌러 지금 있는 장수를 적어 주세요. 한 번 적어 두면 쓸 때마다 − 단추만 누르면 됩니다.'}</p>`:''}
+ <div id="vlist">${stockList()}</div>
+ <p class="meta">찾는 컬러가 없으면 먼저 등록해 주세요. <button class="mini" data-a="newColor">컬러 등록</button></p>`;
+};
+function openStock(id){
+ const c=color(id);if(!c)return;
+ const logs=stkLogs(c).slice(0,5),ps=DB.projects.filter(p=>p.color===id&&p.status!=='done').sort(siteSort);
+ openSheet('재고·가격',`<div class="who">${sw(c.id,'lg')}<div><h1>${esc(cname(c))}</h1><p class="sub num">${esc([c.code,c.mat,c.size?c.size+' mm':''].filter(Boolean).join(' · '))}</p></div></div>
+  <div class="f"><span>남은 장수</span><div class="stepper"><button type="button" class="btn" data-a="stkStep" data-n="-1" aria-label="한 장 줄이기">−</button><input id="sk-n" name="n" type="text" inputmode="numeric" autocomplete="off" value="${hasStk(c)?c.stock:''}" placeholder="0" aria-label="남은 장수"><b>장</b><button type="button" class="btn" data-a="stkStep" data-n="1" aria-label="한 장 늘리기">+</button></div>
+   <span class="meta num">${hasStk(c)?(c.stockAt?esc(staff(c.stockBy).name)+' · '+fmtDT(c.stockAt)+'에 고침':''):'아직 적은 적이 없어요. 지금 있는 장수를 적어 주세요.'}</span></div>
+  ${inp('sk-stockNote','메모',c.stockNote,{ph:'예) 12/15에 5장 더 들어옴 · 주문하면 3일 걸림'})}
+  <div><div class="sec-h"><h3>가격 <small>${esc(c.priceUnit||'장당')}</small></h3><button type="button" class="link" data-a="editPrice" data-id="${c.id}">${hasPrice(c)?'가격 고치기':'가격 적기'} ${ic('chev',16)}</button></div>
+   ${hasPrice(c)?`<dl class="kv wide">${PRICES.filter(p=>isNum(c[p[0]])).map(p=>`<dt>${p[1]}</dt><dd class="num"><b>${won(c[p[0]])}</b>원</dd>`).join('')}</dl>${c.priceNote?`<p class="note">${esc(c.priceNote)}</p>`:''}${c.priceAt?`<p class="meta num pby">${esc(staff(c.priceBy).name)} · ${fmtDT(c.priceAt)}에 고침</p>`:''}`:`<p class="empty">아직 가격을 적지 않았어요.</p>`}</div>
+  ${ps.length?`<div><h3 class="mini-h">이 컬러로 진행 중인 현장 <span class="num">${ps.length}</span></h3><div class="list">${ps.map(p=>`<button type="button" class="row" data-a="openSite" data-id="${p.id}"><span class="row-b"><b>${esc(p.title)}</b><span class="meta num">${esc(keyDate(p))}</span></span>${stl(p.status)}</button>`).join('')}</div></div>`:''}
+  ${logs.length?`<div><h3 class="mini-h">장수를 고친 기록</h3><ul class="slog">${logs.map(l=>`<li><span class="num">${fmtDT(l.at)}</span><span>${esc(staff(l.by).name)}</span><b class="num">${l.first?'처음 적음 · '+l.n+'장':l.d?(l.d>0?'+':'−')+Math.abs(l.d)+'장 · 남은 '+l.n+'장':'다시 세어 봄 · '+l.n+'장'}</b></li>`).join('')}</ul></div>`:''}`,
+  {form:'stock',id:c.id});
+}
+function priceForm(id){
+ const c=color(id);if(!c)return;
+ const m=k=>{const p=PRICES.find(x=>x[0]===k);return fld('pr-'+k,p[1]+(p[2]?` <small>${p[2]}</small>`:''),`<input id="pr-${k}" name="${k}" type="text" inputmode="numeric" autocomplete="off" data-i="money" value="${won(c[k])}" placeholder="원">`)};
+ openSheet(hasPrice(c)?'가격 고치기':'가격 적기',`<p class="sub">${esc(cname(c))} · ${esc(c.mat)}</p>
+  ${sel('pr-priceUnit','가격 기준',PUNITS,c.priceUnit||'장당')}
+  ${m('cost')}
+  <div class="row2">${m('priceRetail')}${m('priceTrade')}</div>
+  <div class="row2">${m('priceHigh')}${m('priceLow')}</div>
+  ${m('priceMin')}
+  ${area('pr-priceNote','가격 메모',c.priceNote,{rows:3,ph:'예) 부가세 따로 · 시공비는 따로 · 20T는 값이 다름'})}
+  <p class="meta">안 정한 칸은 비워 두세요. 여기 적은 가격은 은성 워크에 들어온 직원 모두가 봅니다.</p>`,{form:'price',id:c.id});
+}
+A.stockTab=el=>{S.sf.tab=el.dataset.k;renderView()};
+A.stockMat=el=>{S.sf.mat=el.dataset.k;renderView()};
+A.stockSt=el=>{S.sf.st=el.dataset.k;renderView()};
+A.openStock=el=>openStock(el.dataset.id);
+A.editPrice=el=>priceForm(el.dataset.id);
+A.stkStep=el=>{const i=$('#sk-n');if(!i)return;i.value=Math.max(0,Math.min(9999,(Number(digits(i.value))||0)+Number(el.dataset.n)))};
+I.qStock=v=>{S.sf.q=v;$('#vlist').innerHTML=stockList()};
+I.money=(v,el)=>{const d=digits(v).slice(0,11);el.value=d?Number(d).toLocaleString('ko-KR'):''};
+FORMS.stock=(fd,f)=>{
+ const c=color(f.dataset.id);if(!c)return;
+ const raw=digits(fd.get('n')),note=String(fd.get('stockNote')||'').trim(),noteCh=note!==(c.stockNote||'');
+ if(raw===''&&!noteCh){toast(hasStk(c)?'바뀐 내용이 없어요':'남은 장수를 적어 주세요');return}
+ let msg='저장했어요';
+ if(raw!==''){
+  const n=Math.min(9999,Number(raw)),first=!hasStk(c),d=first?n:n-c.stock,t=nowT();
+  if(first||d||!noteCh){
+   msg=first?n+'장으로 적었어요':d?c.stock+'장 → '+n+'장으로 고쳤어요':'지금 장수가 맞다고 남겼어요';
+   c.stock=n;c.stockBy=DB.me;c.stockAt=t;
+   c['sl_'+uid()]=first?{by:DB.me,at:t,d:n,n,first:true}:{by:DB.me,at:t,d,n};
+   stkLogs(c).slice(10).forEach(l=>{delete c[l.k]});
+  }
+ }
+ if(note)c.stockNote=note;else delete c.stockNote;
+ closeSheet();commit(msg);
+};
+FORMS.price=(fd,f)=>{
+ const c=color(f.dataset.id);if(!c)return;let ch=0;
+ PRICES.forEach(p=>{const raw=digits(fd.get(p[0])),v=raw===''?null:Number(raw),old=isNum(c[p[0]])?c[p[0]]:null;if(v!==old){ch++;if(v===null)delete c[p[0]];else c[p[0]]=v}});
+ const unit=String(fd.get('priceUnit')||'장당'),note=String(fd.get('priceNote')||'').trim();
+ if(unit!==(c.priceUnit||'장당')){ch++;c.priceUnit=unit}
+ if(note!==(c.priceNote||'')){ch++;if(note)c.priceNote=note;else delete c.priceNote}
+ if(!ch){openStock(c.id);toast('바뀐 내용이 없어요');return}
+ c.priceBy=DB.me;c.priceAt=nowT();
+ commit('가격을 저장했어요');openStock(c.id);
+};
+
+/* ═════════ 조직도: 연락처에 적어 둔 팀과 직급으로 그린다 (따로 입력하지 않는다) ═════════
+   맨 위에 대표·임원, 그 아래 팀마다 한 묶음. 팀 안에서는 직급이 높은 순서, 같으면 이름 순서.
+   직급은 '직급·직책' 칸에 적은 글자에서 알아본다. 아래 목록에 없는 말은 맨 뒤로 간다. */
+const RANKS=['회장','대표','부사장','사장','전무','상무','이사','본부장','공장장','실장','부장','팀장','차장','과장','반장','소장','대리','주임','기사','매니저','사원','인턴'];
+const rankOf=s=>{const r=String(s.role||'');for(let i=0;i<RANKS.length;i++)if(r.includes(RANKS[i]))return i;return 99};
+const isExec=s=>rankOf(s)<7;
+const orgSort=(a,b)=>rankOf(a)-rankOf(b)||String(a.name).localeCompare(String(b.name),'ko');
+const orgP=(s,cls)=>`<button class="org-p ${cls||''}" data-a="openStaff" data-id="${s.id}"><b>${esc(s.name)}</b><span class="meta">${esc(s.role||'')}</span></button>`;
+function orgGroups(){
+ const top=DB.staff.filter(isExec).sort(orgSort),rest=DB.staff.filter(s=>!isExec(s));
+ const teams=TEAMS.map(t=>[t,rest.filter(s=>s.team===t).sort(orgSort)]).filter(g=>g[1].length);
+ const etc=rest.filter(s=>!TEAMS.includes(s.team)).sort(orgSort);if(etc.length)teams.push(['그 밖',etc]);
+ return {top,teams};
+}
+function orgChart(){
+ if(!DB.staff.length)return `<p class="empty box">아직 등록된 직원이 없어요. '직원 등록'으로 이름과 팀, 직급을 적으면 조직도가 그려집니다.</p>`;
+ const g=orgGroups();
+ return `<div class="org">${g.top.length?`<div class="org-top">${g.top.map(s=>orgP(s,'top')).join('')}</div><i class="org-stem"></i>`:''}
+  <div class="org-teams">${g.teams.map(t=>`<section class="org-t"><h3 class="grp-h">${esc(t[0])}<span class="num">${t[1].length}</span></h3><div class="list">${t[1].map(s=>orgP(s)).join('')}</div></section>`).join('')}</div></div>`;
+}
+S.tf.mode='list';
+V.contacts=()=>{
+ const org=S.tf.mode==='org';
+ return `<header class="pg-h"><div><h1>연락처·조직도</h1><p class="sub">직원 <span class="num">${DB.staff.length}</span>명. 이름을 누르면 전화번호와 맡은 일, 맡은 현장이 보여요.</p></div><button class="btn primary" data-a="newStaff">${ic('plus',18)} 직원 등록</button></header>
+ <div class="tools stk-tools"><div class="seg" role="group" aria-label="보는 방식"><button class="${org?'':'on'}" data-a="staffMode" data-m="list">목록</button><button class="${org?'on':''}" data-a="staffMode" data-m="org">조직도</button></div>${org?'':`<label class="search" for="q-staff">${ic('search',18)}<input id="q-staff" type="search" data-i="qStaff" value="${esc(S.tf.q)}" placeholder="이름, 팀, 전화번호" aria-label="직원 찾기"></label>`}</div>
+ ${org?orgChart():`<div class="chips" role="group" aria-label="팀 고르기">${['전체'].concat(TEAMS).map(m=>`<button class="chip ${S.tf.team===m?'on':''}" data-a="staffTeam" data-k="${m}">${m}</button>`).join('')}</div>
+ <div id="vlist">${staffList()}</div>`}`;
+};
+A.staffMode=el=>{S.tf.mode=el.dataset.m;renderView()};
 
 /* ═════════ 시작 ═════════ */
 function boot(){

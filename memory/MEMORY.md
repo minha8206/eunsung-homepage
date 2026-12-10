@@ -35,6 +35,9 @@
 
 - 모바일 메뉴(mobile-nav.js v3, 2026-11)는 CSS 를 스스로 주입한다(.mnv). site.css 의 옛 .mnav-* 는 보호 파일 2개(showroom·product-detail, ?v= 못 붙임)의 캐시된 옛 JS 용이라 그 참조를 바꾸기 전엔 지우지 말 것
 
+- `은성 워크` 화면을 서버 없이 확인하기: `scandi/work/` 를 다른 곳에 복사해 `config.js` 를 `window.EUNSUNG_CFG={};` 로 바꾸면 미리보기 모드(그 기기에만 저장, 실제 서버에 안 닿음). `demo/demo.json` 을 `seed.js` 뒤에 이어 붙이면 시연 자료가 보인다 (2026-12-10)
+- `은성 워크` 의 창(openSheet)을 `form` 으로 열 때, 그 안에 넣는 단추는 `type="button"` 을 꼭 붙일 것 — 안 붙이면 누를 때 폼이 제출된다. 재고·가격과 조직도는 새 종류 없이 컬러·직원 문서의 칸으로 둔다(서버 변경 없음) (2026-12-10)
+
 <!-- 도구 quirk, 유용한 패턴, 발견된 단축경로 -->
 
 ## 교훈 (Lessons Learned)
