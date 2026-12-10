@@ -503,11 +503,11 @@ function openNotice(id){
   <button class="btn big ${read?'':'primary'}" data-a="ack" data-id="${n.id}">${ic('check',18)} ${read?'확인했어요 · 다시 누르면 취소':'확인했어요'}</button>
   <div><h3 class="mini-h">확인한 사람 <span class="num">${n.read.length}명</span></h3><div class="nlist">${n.read.map(i=>`<span class="tag">${esc(staff(i).name)}</span>`).join('')||'<span class="meta">아직 없어요</span>'}</div></div>
   <div><h3 class="mini-h">아직 확인하지 않은 사람 <span class="num">${rest.length}명</span></h3><div class="nlist">${rest.map(s=>`<span class="tag off">${esc(s.name)}</span>`).join('')||'<span class="meta">모두 확인했어요</span>'}</div></div>`,
-  {foot:`${delBtn('notices',n.id)}<button class="btn" data-a="editNotice" data-id="${n.id}">고치기</button><button class="btn" data-a="closeSheet">닫기</button>`});
+  {foot:`${delBtn('notices',n.id)}<button class="btn" data-a="editNotice" data-id="${n.id}">수정</button><button class="btn" data-a="closeSheet">닫기</button>`});
 }
 function noticeForm(n){
  const e=n||{kind:'공지',title:'',body:'',pin:false};
- openSheet(n?'글 고치기':'공지·소식 쓰기',`${sel('nf-kind','종류',NKINDS,e.kind)}${inp('nf-title','제목',e.title,{req:1})}${area('nf-body','내용',e.body,{rows:7,req:1})}
+ openSheet(n?'글 수정':'공지·소식 쓰기',`${sel('nf-kind','종류',NKINDS,e.kind)}${inp('nf-title','제목',e.title,{req:1})}${area('nf-body','내용',e.body,{rows:7,req:1})}
   <label class="switch" for="nf-pin"><input type="checkbox" id="nf-pin" name="pin" ${e.pin?'checked':''}><span>목록 맨 위에 고정하기</span></label>`,{form:'notice',id:n?n.id:'',ok:n?'저장하기':'올리기',focus:!n});
 }
 
@@ -546,7 +546,7 @@ const TONEBASE={'화이트':['#F3F1EC','#E4E2DC','#8A8D91'],'베이지':['#D9C9A
 const mkTx=(tone,pat)=>{const t=TONEBASE[tone]||TONEBASE['화이트'];return pat==='마블'?{t:'marble',base:t[0],c2:t[1],vein:t[2],vn:5,vw:2}:pat==='알갱이'?{t:'speck',base:t[0],chips:[t[1],t[2]],dens:1}:pat==='콘크리트'?{t:'concrete',base:t[0],c2:t[1]}:{t:'solid',base:t[0],c2:t[1]}};
 function colorForm(c){
  const e=c||{name:'',code:'',mat:'포세린',tone:'화이트',fin:'',thick:'',size:'',note:'',books:[]};S.colorPhoto='';
- openSheet(c?'컬러 고치기':'컬러 등록',`<div class="row2">${inp('cf-name','컬러 이름',e.name,{req:1})}${inp('cf-code','코드',e.code,{ph:'예) ST110'})}</div>
+ openSheet(c?'컬러 수정':'컬러 등록',`<div class="row2">${inp('cf-name','컬러 이름',e.name,{req:1})}${inp('cf-code','코드',e.code,{ph:'예) ST110'})}</div>
   <div class="row2">${sel('cf-mat','소재',MATS,e.mat)}${sel('cf-tone','색 계열',TONES,e.tone)}</div>
   <div class="row2">${sel('cf-fin','마감',[['','적지 않음'],'유광','무광'],e.fin||'')}${c?'':sel('cf-pat','무늬',['마블','단색','알갱이','콘크리트'],'마블')}</div>
   <div class="row2">${inp('cf-thick','두께',e.thick,{ph:'예) 12T'})}${inp('cf-size','규격',e.size,{ph:'예) 1600×3200'})}</div>
@@ -562,7 +562,7 @@ function termsList(){
  if(!a.length)return `<p class="empty box">찾는 용어가 없어요. '용어 추가·물어보기'로 올려 보세요.</p>`;
  return `<div class="terms">${a.map(t=>`<article class="term"><div class="term-h"><b>${esc(t.term)}</b>${t.alias?`<span class="meta">${esc(t.alias)}</span>`:''}${t.mean?'':'<em class="un">뜻을 알려 주세요</em>'}</div>
   ${t.mean?`<p>${esc(t.mean)}</p>`:`<p class="tbd">아직 뜻이 적혀 있지 않아요. 아는 분이 적어 주세요.</p>`}${t.ex?`<p class="ex">예) ${esc(t.ex)}</p>`:''}
-  <div class="term-f"><span class="meta">${esc(t.cat)} · ${esc(staff(t.by).name)} ${t.mean?'정리':'질문'}</span><button class="mini" data-a="editTerm" data-id="${t.id}">${t.mean?'고치기':'뜻 적기'}</button></div></article>`).join('')}</div>`;
+  <div class="term-f"><span class="meta">${esc(t.cat)} · ${esc(staff(t.by).name)} ${t.mean?'정리':'질문'}</span><button class="mini" data-a="editTerm" data-id="${t.id}">${t.mean?'수정':'뜻 적기'}</button></div></article>`).join('')}</div>`;
 }
 V.glossary=()=>`<header class="pg-h"><div><h1>용어 사전</h1><p class="sub">현장에서 쓰는 말을 쉬운 말로 풀어 둡니다. 모르는 말은 물어보세요.</p></div><button class="btn primary" data-a="newTerm">${ic('plus',18)} 용어 추가·물어보기</button></header>
  <div class="tools"><label class="search" for="q-terms">${ic('search',18)}<input id="q-terms" type="search" data-i="qTerms" value="${esc(S.gf.q)}" placeholder="용어나 뜻으로 찾기" aria-label="용어 찾기"></label></div>
@@ -570,7 +570,7 @@ V.glossary=()=>`<header class="pg-h"><div><h1>용어 사전</h1><p class="sub">�
  <div id="vlist">${termsList()}</div>`;
 function termForm(t){
  const e=t||{term:'',alias:'',cat:'현장',mean:'',ex:''};
- openSheet(t?'용어 고치기':'용어 추가·물어보기',`${inp('tf-term','용어',e.term,{req:1,ph:'예) 젠다이'})}
+ openSheet(t?'용어 수정':'용어 추가·물어보기',`${inp('tf-term','용어',e.term,{req:1,ph:'예) 젠다이'})}
   <div class="row2">${inp('tf-alias','다른 말',e.alias,{ph:'같은 뜻으로 쓰는 말'})}${sel('tf-cat','분류',CATS,e.cat)}</div>
   ${area('tf-mean','뜻',e.mean,{rows:4,ph:'뜻을 모르면 비워 두세요. 아는 사람이 채워 줍니다.'})}
   ${inp('tf-ex','이렇게 써요',e.ex,{ph:'현장에서 쓰는 예'})}${t?delBtn('terms',t.id,'이 용어 지우기'):''}`,{form:'term',id:t?t.id:'',ok:t?'저장하기':'올리기',focus:!t});
@@ -594,11 +594,11 @@ function openStaff(id){
   <div class="row2"><a class="btn primary big" href="tel:${tel(s.phone)}">${ic('phone',18)} 전화 걸기</a><button class="btn big" data-a="copy" data-t="${esc(s.phone)}">${ic('copy',18)} 번호 복사</button></div>
   ${s.note?`<dl class="kv"><dt>맡은 일</dt><dd>${esc(s.note)}</dd></dl>`:''}
   <div><h3 class="mini-h">지금 맡은 현장 <span class="num">${ps.length}</span></h3>${ps.length?siteRows(ps):`<p class="empty">진행 중인 담당 현장이 없어요.</p>`}</div>`,
-  {foot:`${delBtn('staff',id)}<button class="btn" data-a="editStaff" data-id="${id}">정보 고치기</button><button class="btn" data-a="closeSheet">닫기</button>`});
+  {foot:`${delBtn('staff',id)}<button class="btn" data-a="editStaff" data-id="${id}">정보 수정</button><button class="btn" data-a="closeSheet">닫기</button>`});
 }
 function staffForm(s){
  const e=s||{name:'',team:'시공팀',role:'',phone:'',note:''};
- openSheet(s?'직원 정보 고치기':'직원 등록',`${inp('st-name','이름',e.name,{req:1})}<div class="row2">${sel('st-team','팀',TEAMS,e.team)}${inp('st-role','직급·직책',e.role,{ph:'예) 부장, 팀장, 대리'})}</div>${inp('st-phone','전화번호',e.phone,{type:'tel',mode:'tel',req:1,ph:'010-0000-0000'})}${inp('st-note','맡은 일',e.note)}<label class="switch" for="st-req"><input type="checkbox" id="st-req" name="req" ${e.req?'checked':''}><span>요청·건의 담당 (새 요청이 올라오면 알림을 받아요)</span></label>`,{form:'staff',id:s?s.id:'',ok:s?'저장하기':'등록하기',focus:!s});
+ openSheet(s?'직원 정보 수정':'직원 등록',`${inp('st-name','이름',e.name,{req:1})}<div class="row2">${sel('st-team','팀',TEAMS,e.team)}${inp('st-role','직급·직책',e.role,{ph:'예) 부장, 팀장, 대리'})}</div>${inp('st-phone','전화번호',e.phone,{type:'tel',mode:'tel',req:1,ph:'010-0000-0000'})}${inp('st-note','맡은 일',e.note)}<label class="switch" for="st-req"><input type="checkbox" id="st-req" name="req" ${e.req?'checked':''}><span>요청·건의 담당 (새 요청이 올라오면 알림을 받아요)</span></label>`,{form:'staff',id:s?s.id:'',ok:s?'저장하기':'등록하기',focus:!s});
 }
 
 /* 현장·일정 폼 */
@@ -1157,7 +1157,7 @@ function openColor(id){
   <dl class="kv">${c.code?`<dt>코드</dt><dd class="num">${esc(c.code)}</dd>`:''}${c.en?`<dt>영문 이름</dt><dd>${esc(c.en)}</dd>`:''}<dt>소재</dt><dd>${esc(c.mat)}${c.collection?' · '+esc(c.collection):''}</dd><dt>색 계열</dt><dd>${esc(c.tone||'적지 않음')}</dd>${c.fin?`<dt>마감</dt><dd>${esc(c.fin)}</dd>`:''}${c.thick?`<dt>두께</dt><dd class="num">${esc(c.thick)}</dd>`:''}${c.size?`<dt>규격</dt><dd class="num">${esc(c.size)} mm</dd>`:''}<dt>샘플북</dt><dd>${esc(c.books.map(b=>(DB.books.find(x=>x.id===b)||{}).name).filter(Boolean).join(', ')||'없음')}</dd><dt>남은 재고</dt><dd>${hasStk(c)?`<b class="num">${c.stock}장</b> `:'<span class="tbd">안 적음</span> '}<button class="mini" data-a="openStock" data-id="${c.id}">재고·가격 보기</button></dd></dl>
   ${c.note?`<p class="note">${esc(c.note)}</p>`:''}
   <div><h3 class="mini-h">이 컬러로 작업한 현장 <span class="num">${ps.length}</span></h3>${ps.length?siteRows(ps):`<p class="empty">아직 없어요.</p>`}</div>
-  ${byline(c.by,'등록')}`,{foot:`${delBtn('colors',c.id)}<button class="btn" data-a="editColor" data-id="${c.id}">고치기</button><button class="btn" data-a="closeSheet">닫기</button>`});
+  ${byline(c.by,'등록')}`,{foot:`${delBtn('colors',c.id)}<button class="btn" data-a="editColor" data-id="${c.id}">수정</button><button class="btn" data-a="closeSheet">닫기</button>`});
 }
 function openBookSheet(b){
  const cs=DB.colors.filter(c=>c.books.includes(b.id));
@@ -1342,11 +1342,11 @@ function openReq(id){
   <div><h3 class="mini-h">처리 상태</h3><div class="seg full" role="group" aria-label="처리 상태 바꾸기">${RST.map(x=>`<button class="${r.status===x[0]?'on':''}" data-a="reqStatus" data-id="${r.id}" data-k="${x[0]}">${x[1]}</button>`).join('')}</div></div>
   <div><h3 class="mini-h">답글 <span class="num">${rs.length}</span></h3>${rs.length?`<ol class="tl">${rs.map(x=>`<li class="tl-p">${av(x.by,'sm')}<div class="tl-b"><div class="tl-h"><b>${esc(staff(x.by).name)}</b><span class="meta">${esc(staff(x.by).team)}</span><time class="meta num">${fmtDT(x.at)}</time><button type="button" class="mini" data-a="delReply" data-id="${r.id}" data-k="${x.k}">지우기</button></div><p>${esc(x.text)}</p></div></li>`).join('')}</ol>`:`<p class="empty">아직 답글이 없어요.</p>`}</div>
   <form class="gate" data-form="reqReply" data-id="${r.id}" novalidate>${area('rq-reply','답글 쓰기','',{rows:2,ph:'예) 수정해서 올렸습니다 / 내일 오전에 가져다 드릴게요'})}<div><button class="btn primary" type="submit">답글 남기기</button></div></form>`,
-  {foot:`${delBtn('reqs',r.id)}<button class="btn" data-a="editReq" data-id="${r.id}">고치기</button><button class="btn" data-a="closeSheet">닫기</button>`});
+  {foot:`${delBtn('reqs',r.id)}<button class="btn" data-a="editReq" data-id="${r.id}">수정</button><button class="btn" data-a="closeSheet">닫기</button>`});
 }
 function reqForm(r){
  const e=r||{cat:'홈페이지',title:'',body:''};S.reqPend=[];
- openSheet(r?'요청 고치기':'요청·건의 올리기',`${sel('rq-cat','종류',RCATS,e.cat)}${inp('rq-title','제목',e.title,{req:1,ph:'예) 홈페이지 시공 사례에 11월 현장을 추가해 주세요'})}${area('rq-body','내용',e.body,{rows:5,ph:'어느 화면의 무엇을 어떻게 바꾸면 좋을지, 언제까지 필요한지 적어 주세요'})}
+ openSheet(r?'요청 수정':'요청·건의 올리기',`${sel('rq-cat','종류',RCATS,e.cat)}${inp('rq-title','제목',e.title,{req:1,ph:'예) 홈페이지 시공 사례에 11월 현장을 추가해 주세요'})}${area('rq-body','내용',e.body,{rows:5,ph:'어느 화면의 무엇을 어떻게 바꾸면 좋을지, 언제까지 필요한지 적어 주세요'})}
   ${r?'':`<div class="f"><span>사진·화면 캡처 (있으면)</span><label class="btn"><input type="file" accept="image/*" multiple class="sr" data-c="reqPick" id="rq-pick">${ic('camera',18)} 사진 고르기</label><div id="rq-pend" class="thumbs"></div></div>`}`,{form:'req',id:r?r.id:'',ok:r?'저장하기':'올리기',focus:!r});
 }
 function renderReqPend(){const el=$('#rq-pend');if(el)el.innerHTML=S.reqPend.map((f,i)=>`<span class="pd"><img src="${f.src}" alt=""><em>사진</em><button type="button" class="mini" data-a="reqUnpend" data-i="${i}">빼기</button></span>`).join('')}
@@ -1448,18 +1448,18 @@ function openStock(id){
  const logs=stkLogs(c).slice(0,5),ps=DB.projects.filter(p=>p.color===id&&p.status!=='done').sort(siteSort);
  openSheet('재고·가격',`<div class="who">${sw(c.id,'lg')}<div><h1>${esc(cname(c))}</h1><p class="sub num">${esc([c.code,c.mat,c.size?c.size+' mm':''].filter(Boolean).join(' · '))}</p></div></div>
   <div class="f"><span>남은 장수</span><div class="stepper"><button type="button" class="btn" data-a="stkStep" data-n="-1" aria-label="한 장 줄이기">−</button><input id="sk-n" name="n" type="text" inputmode="numeric" autocomplete="off" value="${hasStk(c)?c.stock:''}" placeholder="0" aria-label="남은 장수"><b>장</b><button type="button" class="btn" data-a="stkStep" data-n="1" aria-label="한 장 늘리기">+</button></div>
-   <span class="meta num">${hasStk(c)?(c.stockAt?esc(staff(c.stockBy).name)+' · '+fmtDT(c.stockAt)+'에 고침':''):'아직 적은 적이 없어요. 지금 있는 장수를 적어 주세요.'}</span></div>
+   <span class="meta num">${hasStk(c)?(c.stockAt?esc(staff(c.stockBy).name)+' · '+fmtDT(c.stockAt)+'에 수정':''):'아직 적은 적이 없어요. 지금 있는 장수를 적어 주세요.'}</span></div>
   ${inp('sk-stockNote','메모',c.stockNote,{ph:'예) 12/15에 5장 더 들어옴 · 주문하면 3일 걸림'})}
-  <div><div class="sec-h"><h3>가격 <small>${esc(c.priceUnit||'장당')}</small></h3><button type="button" class="link" data-a="editPrice" data-id="${c.id}">${hasPrice(c)?'가격 고치기':'가격 적기'} ${ic('chev',16)}</button></div>
-   ${hasPrice(c)?`<dl class="kv wide">${PRICES.filter(p=>isNum(c[p[0]])).map(p=>`<dt>${p[1]}</dt><dd class="num"><b>${won(c[p[0]])}</b>원</dd>`).join('')}</dl>${c.priceNote?`<p class="note">${esc(c.priceNote)}</p>`:''}${c.priceAt?`<p class="meta num pby">${esc(staff(c.priceBy).name)} · ${fmtDT(c.priceAt)}에 고침</p>`:''}`:`<p class="empty">아직 가격을 적지 않았어요.</p>`}</div>
+  <div><div class="sec-h"><h3>가격 <small>${esc(c.priceUnit||'장당')}</small></h3><button type="button" class="link" data-a="editPrice" data-id="${c.id}">${hasPrice(c)?'가격 수정':'가격 적기'} ${ic('chev',16)}</button></div>
+   ${hasPrice(c)?`<dl class="kv wide">${PRICES.filter(p=>isNum(c[p[0]])).map(p=>`<dt>${p[1]}</dt><dd class="num"><b>${won(c[p[0]])}</b>원</dd>`).join('')}</dl>${c.priceNote?`<p class="note">${esc(c.priceNote)}</p>`:''}${c.priceAt?`<p class="meta num pby">${esc(staff(c.priceBy).name)} · ${fmtDT(c.priceAt)}에 수정</p>`:''}`:`<p class="empty">아직 가격을 적지 않았어요.</p>`}</div>
   ${ps.length?`<div><h3 class="mini-h">이 컬러로 진행 중인 현장 <span class="num">${ps.length}</span></h3><div class="list">${ps.map(p=>`<button type="button" class="row" data-a="openSite" data-id="${p.id}"><span class="row-b"><b>${esc(p.title)}</b><span class="meta num">${esc(keyDate(p))}</span></span>${stl(p.status)}</button>`).join('')}</div></div>`:''}
-  ${logs.length?`<div><h3 class="mini-h">장수를 고친 기록</h3><ul class="slog">${logs.map(l=>`<li><span class="num">${fmtDT(l.at)}</span><span>${esc(staff(l.by).name)}</span><b class="num">${l.first?'처음 적음 · '+l.n+'장':l.d?(l.d>0?'+':'−')+Math.abs(l.d)+'장 · 남은 '+l.n+'장':'다시 세어 봄 · '+l.n+'장'}</b></li>`).join('')}</ul></div>`:''}`,
+  ${logs.length?`<div><h3 class="mini-h">장수 수정 기록</h3><ul class="slog">${logs.map(l=>`<li><span class="num">${fmtDT(l.at)}</span><span>${esc(staff(l.by).name)}</span><b class="num">${l.first?'처음 적음 · '+l.n+'장':l.d?(l.d>0?'+':'−')+Math.abs(l.d)+'장 · 남은 '+l.n+'장':'다시 세어 봄 · '+l.n+'장'}</b></li>`).join('')}</ul></div>`:''}`,
   {form:'stock',id:c.id});
 }
 function priceForm(id){
  const c=color(id);if(!c)return;
  const m=k=>{const p=PRICES.find(x=>x[0]===k);return fld('pr-'+k,p[1]+(p[2]?` <small>${p[2]}</small>`:''),`<input id="pr-${k}" name="${k}" type="text" inputmode="numeric" autocomplete="off" data-i="money" value="${won(c[k])}" placeholder="원">`)};
- openSheet(hasPrice(c)?'가격 고치기':'가격 적기',`<p class="sub">${esc(cname(c))} · ${esc(c.mat)}</p>
+ openSheet(hasPrice(c)?'가격 수정':'가격 적기',`<p class="sub">${esc(cname(c))} · ${esc(c.mat)}</p>
   ${sel('pr-priceUnit','가격 기준',PUNITS,c.priceUnit||'장당')}
   ${m('cost')}
   <div class="row2">${m('priceRetail')}${m('priceTrade')}</div>
@@ -1484,7 +1484,7 @@ FORMS.stock=(fd,f)=>{
  if(raw!==''){
   const n=Math.min(9999,Number(raw)),first=!hasStk(c),d=first?n:n-c.stock,t=nowT();
   if(first||d||!noteCh){
-   msg=first?n+'장으로 적었어요':d?c.stock+'장 → '+n+'장으로 고쳤어요':'지금 장수가 맞다고 남겼어요';
+   msg=first?n+'장으로 적었어요':d?c.stock+'장 → '+n+'장으로 수정했어요':'지금 장수가 맞다고 남겼어요';
    c.stock=n;c.stockBy=DB.me;c.stockAt=t;
    c['sl_'+uid()]=first?{by:DB.me,at:t,d:n,n,first:true}:{by:DB.me,at:t,d,n};
    stkLogs(c).slice(10).forEach(l=>{delete c[l.k]});
