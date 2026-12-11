@@ -23,6 +23,7 @@
 
 - 시공사례는 생성물이다(2026-11 개편) — `scandi/data/cases.json` 만 고치고 `node scandi/scripts/build-portfolio.js`. `portfolio.html` · `portfolio/*.html` · `js/i18n-portfolio.js` · sitemap 의 PORTFOLIO-CASES 구간은 직접 고치지 말 것 (자세한 건 [skills/web-dev/portfolio-cases.md](../skills/web-dev/portfolio-cases.md))
 - 하위 폴더 페이지(`portfolio/<id>.html`)는 `<base href="/">` 를 둔다 — 공통 스크립트가 `contact.html` 같은 상대 주소를 쓴다. 그 안에서는 `#..` 만 적은 링크 금지
+- 파비콘은 `scandi/` 루트의 `favicon.ico` · `favicon-96.png` · `favicon-192.png` · `apple-touch-icon.png`(2026-12-11). 새 페이지는 `<head>` viewport 아래에 link 4줄(시공사례는 build-portfolio.js 템플릿에 있음). 로고 교체는 같은 이름으로 덮어쓰기 — 보호 파일 2개는 link 없이 `/favicon.ico` 자동 요청에 맡긴다
 
 - `eunsung-homepage`: 실사진(라이프스타일/쇼룸 등 마케팅용 컷)이 부족함 — 현재 `images/`엔 시공 중(보양필름·박스 그대로) 사진뿐. 새 사진 필요한 요청 오면 kevin에게 확보 방법부터 확인할 것
 

@@ -1,5 +1,15 @@
 # CHANGELOG — esstone.co.kr (scandi/)
 
+## 2026-12-11 · 파비콘 추가 — 검색 결과·브라우저 탭 로고
+
+- **kevin 요청**: 구글 검색 결과에 다른 회사처럼 로고가 뜨게. 지금까지 파비콘이 아예 없어 지구본으로 보였다. kevin 이 보낸 로고(LX Z:IN + EUNSUNG)로 적용.
+- 신규(사이트 루트 `scandi/`): `favicon.ico`(16·32·48) · `favicon-96.png` · `favicon-192.png` · `apple-touch-icon.png`(180). 보내준 이미지에서 LX Z:IN · 구분선 · EUNSUNG 부분만 잘라 흰 정사각형 가운데(폭 84%)에 놓았다 — 구글은 동그랗게 잘라 보여주므로 네 귀퉁이는 비워 뒀다.
+- `<head>` 의 viewport 바로 아래에 link 4줄: 손으로 쓴 페이지 10개(index · about · bmc · bmc/products · contact · facility · privacy · store · store-gorilla-grip · admin) + `scripts/build-portfolio.js` 템플릿(다시 빌드 → portfolio.html · 상세 29개). 주소는 `/favicon…` 절대 경로(하위 폴더 페이지 공통).
+- **보호 파일 showroom.html · product-detail.html 은 무변경** — link 가 없어도 브라우저가 `/favicon.ico` 를 스스로 찾아 탭에 표시한다. `/work/`(은성 워크)는 자기 아이콘 그대로.
+- 루트 파일이라 immutable 캐시 대상이 아니다 — 로고를 바꿀 땐 같은 이름으로 덮어쓰면 된다.
+- 알아둘 것: 검색 결과에서는 18px 안팎으로 줄어 글자는 읽히지 않고 회색·빨강 띠로 보인다(kevin 에게 미리보기로 알림). 구글 반영은 홈페이지를 다시 읽어간 뒤.
+- 확인(로컬 서버 + 헤드리스 크롬): 아이콘 4개 200, index · 시공사례 상세 · bmc/products 의 link 주소 정상, 생성물은 4줄 추가 외 변화 없음.
+
 ## 2026-11-30 · 연말 팝업 11월 → 12월
 
 - **kevin 요청**: 12월로 바꾸기, 제목 "올해 실측은 은성이 선물할게요"가 AI 같다 → "은성이 준비한 12월 크리스마스 선물!"(무료·0원은 옆 태그에 이미 있어 제목에서 뺌), 본문 쉼표 빼고 끝에 🎄❤️, "원거리 지역 출장비" 안내 줄 삭제
