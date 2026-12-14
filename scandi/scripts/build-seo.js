@@ -110,6 +110,21 @@ function localBusiness() {
   };
 }
 
+/* ── 사이트 이름 — 구글 검색 결과에서 도메인(esstone.co.kr) 대신 보이는 이름.
+   구글은 홈페이지의 WebSite 만 읽으므로 index.html 에만 넣는다.
+   og:site_name 과 같은 값으로 맞출 것. ── */
+function website() {
+  return {
+    '@type': 'WebSite',
+    '@id': SITE + '/#website',
+    name: 'EUNSUNG 은성',
+    alternateName: ['은성', 'EUNSUNG', BIZ.legalName, '은성 세라믹'],
+    url: SITE + '/',
+    inLanguage: 'ko-KR',
+    publisher: { '@id': SITE + '/#organization' },
+  };
+}
+
 function breadcrumb(trail) {
   return {
     '@type': 'BreadcrumbList',
@@ -165,7 +180,7 @@ function productItemList() {
 
 /* ── 페이지별 구성 ── */
 const PAGES = {
-  'index.html': { trail: [{ name: '홈', path: '/' }] },
+  'index.html': { trail: [{ name: '홈', path: '/' }], extra: website },
   'about.html': { trail: [{ name: '홈', path: '/' }, { name: '회사소개', path: '/about.html' }] },
   'facility.html': { trail: [{ name: '홈', path: '/' }, { name: '시공 과정', path: '/facility.html' }] },
   'portfolio.html': { trail: [{ name: '홈', path: '/' }, { name: '시공사례', path: '/portfolio.html' }] },
