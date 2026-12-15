@@ -84,6 +84,8 @@ if (problems.length) {
 }
 
 const titleOf = (c) => c.tone + ' ' + c.use;
+/* 소재 이름만(두께 빼고) — '포세린 12T' → '포세린', '비아테라 20T' → '비아테라'. 상세 페이지 제목에 쓴다 */
+const kindOf = (c) => String(c.material || '').replace(/\s*\d+T$/i, '') || '포세린';
 const spaceOf = (c) => SPACES.find((s) => s.key === c.space);
 const caseHref = (c) => 'portfolio/' + c.id + '.html';
 const cardSrc = (src) => {
@@ -351,7 +353,7 @@ function detailPage(c, i) {
 
   const html = head({
     base: true,
-    title: `${title} | ${c.region} ${sp.ko} 포세린 시공사례 — 은성 EUNSUNG`,
+    title: `${title} | ${c.region} ${sp.ko} ${kindOf(c)} 시공사례 — 은성 EUNSUNG`,
     desc: `${c.desc} 소재 ${c.material}, 시공 범위 ${c.scope}. 같은 컬러로 견적을 받아보세요.`,
     ogDesc: c.desc,
     ogType: 'article',
@@ -443,6 +445,8 @@ function i18nFile() {
   put('비슷한 톤의 다른 사례', 'More projects in a similar tone');
   put('시공사례 목록으로', 'Back to all projects');
   put('포세린 12T', 'Porcelain 12 mm');
+  put('비아테라 20T', 'Viatera 20 mm');
+  put('엔지니어드 스톤 20T', 'Engineered stone 20 mm');
   CATALOGS.forEach((c) => put(c.brand, c.brandEn));
   for (const c of cases) {
     const e = c.en || {};
