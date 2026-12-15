@@ -26,6 +26,8 @@
 - 하위 폴더 페이지(`portfolio/<id>.html`)는 `<base href="/">` 를 둔다 — 공통 스크립트가 `contact.html` 같은 상대 주소를 쓴다. 그 안에서는 `#..` 만 적은 링크 금지
 - 파비콘은 `scandi/` 루트의 `favicon.ico` · `favicon-96.png` · `favicon-192.png` · `apple-touch-icon.png`(2026-12-11). 새 페이지는 `<head>` viewport 아래에 link 4줄(시공사례는 build-portfolio.js 템플릿에 있음). 로고 교체는 같은 이름으로 덮어쓰기 — 보호 파일 2개는 link 없이 `/favicon.ico` 자동 요청에 맡긴다
 - 구글 서치 콘솔: 속성 `https://esstone.co.kr/`(URL 접두어, kevin 구글 계정). 소유 확인은 `index.html` head 의 `google-site-verification` 메타 태그 — 지우면 풀린다. 사이트 이름(WebSite)은 `build-seo.js` 의 `website()` 가 홈에만 넣는다 (2026-12-14)
+- **헤더는 전 페이지가 똑같아야 한다**(2026-12-15): 메뉴 9개(…갤러리 · 스토어 · 문의), 오른쪽은 검색 · KO/EN · 로그인만, `.nav-mid a` 는 Pretendard 500 15px · 자간 -.005em · 간격 28px. 헤더 CSS 가 페이지마다 따로 들어 있으니(공용 파일 아님) 메뉴를 고치면 옛 10개 페이지 + index + `build-portfolio.js` 템플릿 + `mobile-nav.js` 를 같이 고치고, 페이지별 메뉴 시작 위치가 같은지 재어 볼 것
+- x-dc 는 `{{ 값 }}` 을 `<span class="sc-interp">` 로 감싼다 — `.부모 span{}` 같은 규칙이 본문 글자에 먹는다
 - 쇼룸 BEST 배지는 `data/products-*.json` 의 `"best": true` 로 정한다(2026-12-15, 포세린 실제 취급 13종) — 추천순에서 앞에 온다. 데이터 파일의 **순서는 바꾸지 말 것**: `catalog-data.js` 의 `mapRealItems` 가 순서(i)로 규격을 번갈아 매기고, showroom.html `<head>` preload · JSON-LD 도 순서에 묶여 있다
 
 - `eunsung-homepage`: 실사진(라이프스타일/쇼룸 등 마케팅용 컷)이 부족함 — 현재 `images/`엔 시공 중(보양필름·박스 그대로) 사진뿐. 새 사진 필요한 요청 오면 kevin에게 확보 방법부터 확인할 것

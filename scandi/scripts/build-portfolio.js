@@ -29,7 +29,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://esstone.co.kr';
 /* /assets/* 는 1년 immutable 캐시 — portfolio.css · portfolio.js 를 고치면 이 값을 올린다 */
-const ASSET_V = '20261215b';
+const ASSET_V = '20261215c';
 const KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
 
 const SPACES = [
@@ -188,12 +188,12 @@ function siteHeader(quoteHref) {
     <a href="bmc.html">BMC</a>
     <a href="portfolio.html" aria-current="page">갤러리</a>
     <a href="store.html">스토어</a>
+    <a href="${esc(quoteHref || 'contact.html')}">문의</a>
   </nav>
   <div class="nav-right">
     <button type="button" class="nav-ic" aria-label="검색"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg></button>
     <span class="lang" role="group" aria-label="언어 선택"><b><button type="button" class="lang-btn" lang="ko" aria-label="한국어">KO</button></b><b><button type="button" class="lang-btn" lang="en" aria-label="English">EN</button></b></span>
     <button type="button" class="nav-ic" aria-label="로그인"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/></svg></button>
-    <a class="hd-quote" href="${esc(quoteHref || 'contact.html')}">견적 문의</a>
     <button type="button" class="nav-burger" aria-label="메뉴 열기" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" focusable="false"><path d="M4 9h16M4 15h16"/></svg></button>
   </div>
 </div>

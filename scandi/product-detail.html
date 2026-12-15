@@ -41,6 +41,10 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 헤더 메뉴 글꼴(Pretendard) — 모든 페이지의 상단 메뉴가 같은 글꼴·같은 자리에 오도록 <head> 에서 읽는다 (2026-12-15) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <script>
 /* Noto Serif KR CSS 는 첫 콘텐츠 페인트 뒤에 붙인다 — 그 전에 붙이면 한글 조각 폰트 10여 개(≈450KB)가
    첫 화면 이미지·CSS 와 대역폭을 나눈다. display=swap 이라 그 전에도 글자는 대체 폰트로 바로 보인다. */
@@ -240,7 +244,7 @@ a{color:#a8763f;text-decoration:none}
 a:hover{color:#c9a24b}
 .nav-mid{display:flex;align-items:center;gap:28px}
 @media (max-width:1400px){.nav-mid{gap:22px}}
-.nav-mid a{font:500 15px/1 'Manrope';letter-spacing:.02em;text-decoration:none;position:relative;padding:4px 0;white-space:nowrap;color:#1a1a1a;transition:color .2s}
+.nav-mid a{font:500 15px/1 'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.005em;text-decoration:none;position:relative;padding:4px 0;white-space:nowrap;color:#1a1a1a;transition:color .2s}
 .nav-mid a::after{content:'';position:absolute;left:0;bottom:-2px;width:0;height:1.5px;background:currentColor;transition:width .35s}
 .nav-mid a:hover{color:#bf8e5a}
 .nav-mid a:hover::after{width:100%}

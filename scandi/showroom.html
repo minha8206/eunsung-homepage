@@ -45,6 +45,10 @@
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<!-- 헤더 메뉴 글꼴(Pretendard) — 모든 페이지의 상단 메뉴가 같은 글꼴·같은 자리에 오도록 <head> 에서 읽는다 (2026-12-15) -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
 <script>
 /* Noto Serif KR CSS 는 첫 콘텐츠 페인트 뒤에 붙인다 — 그 전에 붙이면 한글 조각 폰트 10여 개(≈450KB)가
    첫 화면 이미지·CSS 와 대역폭을 나눈다. display=swap 이라 그 전에도 글자는 대체 폰트로 바로 보인다. */
@@ -4040,7 +4044,7 @@ a{color:#a8763f;text-decoration:none}
 a:hover{color:#c9a24b}
 .nav-mid{display:flex;align-items:center;gap:28px}
 @media (max-width:1400px){.nav-mid{gap:22px}}
-.nav-mid a{font:500 15px/1 'Manrope';letter-spacing:.02em;text-decoration:none;position:relative;padding:4px 0;white-space:nowrap;color:#1a1a1a;transition:color .2s}
+.nav-mid a{font:500 15px/1 'Pretendard Variable','Pretendard',-apple-system,BlinkMacSystemFont,system-ui,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;letter-spacing:-.005em;text-decoration:none;position:relative;padding:4px 0;white-space:nowrap;color:#1a1a1a;transition:color .2s}
 .nav-mid a::after{content:'';position:absolute;left:0;bottom:-2px;width:0;height:1.5px;background:currentColor;transition:width .35s}
 .nav-mid a:hover{color:#bf8e5a}
 .nav-mid a:hover::after{width:100%}
@@ -4088,7 +4092,7 @@ select.srt:hover{border-color:#c9a24b}
 .filter-bar .filter-reset{margin-bottom:0;margin-left:auto}
 .filter-reset{font:600 11px 'Manrope';letter-spacing:.04em;color:#BF8E5A;background:none;border:none;cursor:pointer;padding:0;margin-bottom:22px;display:inline-flex;align-items:center;gap:5px}
 .filter-reset:hover{opacity:.7}
-.filter-label{font:600 10.5px 'Manrope';letter-spacing:.2em;color:#8a93a1;margin-bottom:16px;display:block}
+.filter-label{font:700 11px 'Manrope';letter-spacing:.18em;color:#1c2733;margin-bottom:16px;display:block}
 .filter-bar .filter-label{margin-bottom:0;flex-shrink:0}
 .filter-divider{height:1px;background:rgba(14,36,64,.08);margin:26px 0}
 .filter-search{position:relative}
@@ -4104,15 +4108,13 @@ select.srt:hover{border-color:#c9a24b}
 .swatch[data-on="1"]{box-shadow:0 0 0 2px #fff,0 0 0 4px #BF8E5A}
 .swatch[data-light="1"][data-on="1"]{box-shadow:inset 0 0 0 1px rgba(14,36,64,.18),0 0 0 2px #fff,0 0 0 4px #BF8E5A}
 .style-list{display:flex;flex-direction:column;gap:2px}
-.style-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 4px 9px 12px;border-left:2px solid transparent;font:500 13px 'Manrope';color:#3d4757;cursor:pointer;transition:.2s;text-align:left;background:none;border-top:none;border-right:none;width:100%}
-.style-item:hover{color:#a8763f}
-.style-item[data-on="1"]{color:#BF8E5A;border-left-color:#BF8E5A;font-weight:600}
-.style-item span{font:500 11px 'Manrope';color:#a7afbb}
+.style-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:9px 4px 9px 12px;border-left:2px solid transparent;font:500 13px 'Manrope';color:#1c2733;cursor:pointer;transition:.2s;text-align:left;background:none;border-top:none;border-right:none;border-bottom:none;width:100%}
+.style-item:hover{color:#0e2440}
+.style-item[data-on="1"]{color:#0e2440;border-left-color:#0e2440;font-weight:700}
 .style-row{display:flex;align-items:center;gap:18px;flex-wrap:wrap}
-.style-pill{background:none;border:none;border-bottom:1.5px solid transparent;padding:2px 0;font:500 12.5px 'Manrope';color:#5a6474;cursor:pointer;white-space:nowrap;transition:.2s}
-.style-pill:hover{color:#a8763f}
-.style-pill[data-on="1"]{color:#BF8E5A;border-bottom-color:#BF8E5A;font-weight:600}
-.style-pill span{font:500 10.5px 'Manrope';color:#a7afbb;margin-left:3px}
+.style-pill{background:none;border:none;border-bottom:1.5px solid transparent;padding:2px 0;font:500 12.5px 'Manrope';color:#1c2733;cursor:pointer;white-space:nowrap;transition:.2s}
+.style-pill:hover{border-bottom-color:rgba(14,36,64,.3)}
+.style-pill[data-on="1"]{color:#0e2440;border-bottom-color:#0e2440;font-weight:700}
 .filter-mobile-bar{display:none;margin-bottom:20px}
 .filter-open-btn{display:inline-flex;align-items:center;gap:8px;border:1px solid rgba(14,36,64,.16);background:#fff;border-radius:30px;padding:10px 18px;font:600 12px 'Manrope';color:#1c2733;cursor:pointer}
 .filter-open-btn b{color:#BF8E5A;font-weight:700}
@@ -4226,7 +4228,7 @@ body.nav-open .nav-mobile-panel{display:flex}
     </div>
     <div class="filter-bar-sep"></div>
     <div class="filter-bar-group">
-      <span class="filter-label">색상</span>
+      <span class="filter-label">COLOR</span>
       <div class="swatch-wrap">
         <sc-for list="{{ colorSwatches }}" as="c" hint-placeholder-count="6">
           <button class="swatch" style="background:{{ c.hex }}" data-on="{{ c.on }}" data-light="{{ c.light }}" title="{{ c.label }}" onClick="{{ c.click }}"></button>
@@ -4235,10 +4237,10 @@ body.nav-open .nav-mobile-panel{display:flex}
     </div>
     <div class="filter-bar-sep"></div>
     <div class="filter-bar-group">
-      <span class="filter-label">스타일</span>
+      <span class="filter-label">STYLE</span>
       <div class="style-row">
         <sc-for list="{{ styleList }}" as="s" hint-placeholder-count="4">
-          <button class="style-pill" data-on="{{ s.on }}" onClick="{{ s.click }}">{{ s.label }}<span>({{ s.count }})</span></button>
+          <button class="style-pill" data-on="{{ s.on }}" onClick="{{ s.click }}">{{ s.label }}</button>
         </sc-for>
       </div>
     </div>
@@ -4255,8 +4257,7 @@ body.nav-open .nav-mobile-panel{display:flex}
     </button>
   </div>
 
-  <div id="grid-top" style="display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px">
-    <div style="font:500 13px 'Manrope';color:#3d4757">총 <b style="color:#a8763f;font-weight:700">{{ total }}</b>개의 상품</div>
+  <div id="grid-top" style="display:flex;justify-content:flex-end;align-items:center;gap:16px;margin-bottom:22px">
     <select class="srt" value="{{ sort }}" onChange="{{ setSort }}">
       <option value="rec">추천순</option>
       <option value="name">이름순</option>
@@ -4322,17 +4323,17 @@ body.nav-open .nav-mobile-panel{display:flex}
         <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"></circle><path d="m21 21-4.3-4.3"></path></svg>
       </div>
       <div class="filter-divider"></div>
-      <span class="filter-label">색상 · COLOR</span>
+      <span class="filter-label">COLOR</span>
       <div class="swatch-wrap">
         <sc-for list="{{ colorSwatches }}" as="c" hint-placeholder-count="6">
           <button class="swatch" style="background:{{ c.hex }}" data-on="{{ c.on }}" data-light="{{ c.light }}" title="{{ c.label }}" onClick="{{ c.click }}"></button>
         </sc-for>
       </div>
       <div class="filter-divider"></div>
-      <span class="filter-label">스타일 · STYLE</span>
+      <span class="filter-label">STYLE</span>
       <div class="style-list">
         <sc-for list="{{ styleList }}" as="s" hint-placeholder-count="4">
-          <button class="style-item" data-on="{{ s.on }}" onClick="{{ s.click }}">{{ s.label }}<span>({{ s.count }})</span></button>
+          <button class="style-item" data-on="{{ s.on }}" onClick="{{ s.click }}">{{ s.label }}</button>
         </sc-for>
       </div>
       <button class="filter-sheet-apply" onClick="{{ closeFilterSheet }}">{{ total }}개 결과 보기</button>

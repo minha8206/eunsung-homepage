@@ -27,7 +27,7 @@ body.pfx-page{margin:0;background:#fff;color:var(--ink);font-family:var(--sans);
 .nav-mid a{color:inherit;font:500 15px/1 var(--sans);letter-spacing:-.005em;text-decoration:none;position:relative;padding:4px 0;white-space:nowrap}
 .nav-mid a::after{content:'';position:absolute;left:0;bottom:-2px;width:0;height:1.5px;background:currentColor;transition:width .35s}
 .nav-mid a:hover::after{width:100%}
-.nav-mid a[aria-current]{color:var(--lake);font-weight:600}
+.nav-mid a[aria-current]{color:var(--lake)}
 .nav-burger{display:none}
 .nav-mobile-panel{display:none}
 @media (max-width:1279px){
