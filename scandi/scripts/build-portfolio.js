@@ -257,7 +257,10 @@ function listPage() {
     .filter((t) => t.n > 0)
     .map((t) => `<button type="button" class="pfx-tab" data-space="${t.key}" aria-pressed="${t.key === 'all'}">${t.ko}<i>${t.n}</i></button>`)
     .join('');
-  const tones = TONES.filter((t) => cases.some((c) => c.toneGroup === t.key))
+  /* 맨 앞 '전체' — 컬러를 고르지 않은 상태(data-tone=""). 고른 컬러를 다시 눌러야만 풀리던 것을
+     공간 줄처럼 '전체'로 바로 풀 수 있게 했다(2026-12). portfolio.js 는 data-tone 값만 보므로 그대로다. */
+  const tones = '<button type="button" class="pfx-tone" data-tone="" aria-pressed="true">전체</button>' +
+    TONES.filter((t) => cases.some((c) => c.toneGroup === t.key))
     .map((t) => `<button type="button" class="pfx-tone" data-tone="${t.key}" aria-pressed="false"><span class="pfx-dot" style="background-image:url(${chipSrc(t.sw)})"></span>${t.ko}</button>`)
     .join('');
   /* 제품 컬러 한 가지만 보기(?color=코드) 줄에 쓸 이름 — 실제로 쓴 컬러만 */
