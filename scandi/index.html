@@ -237,8 +237,12 @@ setTimeout(add,1000);})();
     <script>(function(v){if(!v)return;v.poster=window.matchMedia('(max-width:1023px)').matches?'assets/video/hero-bright-poster-mobile.jpg':'assets/video/hero-bright-poster.jpg';})(document.getElementById('vheroVideo'));</script>
   </div>
   <div class="hh-scrim" aria-hidden="true"></div>
+  <!-- LX 공식대리점 표기(LX BI 가이드 11.1). 영상 위라 흰색 버전을 쓴다 — 도형·비율·간격은 가이드 원본 그대로.
+       A Type(LX하우시스): PC 는 제목 위(.hh-lxa), 태블릿·폰은 오른쪽 위(.hh-lxa-m).
+       B Type(LX Z:IN): PC 만, 아래 띠 오른쪽(.hh-band-lx). -->
+  <div class="hh-lxa-m"><img src="images/lx-hausys-official-distributor-white.svg" alt="LX하우시스 공식대리점" width="371" height="100" decoding="async"></div>
   <div class="hh-copy">
-    <p class="hh-eyebrow">LX하우시스 공식 파트너 &nbsp;·&nbsp; 포천 직영공장</p>
+    <p class="hh-eyebrow hh-lxa"><img src="images/lx-hausys-official-distributor-white.svg" alt="LX하우시스 공식대리점" width="371" height="100" decoding="async"></p>
     <h1 class="hh-title">표면은 공간의 인상을 결정합니다.<br>은성은 그 기준을 만듭니다.</h1>
     <div class="hh-actions">
       <a class="hh-btn" href="#inquiry">견적 문의하기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M4 12h15M13.5 6.5 19 12l-5.5 5.5"/></svg></a>
@@ -252,6 +256,7 @@ setTimeout(add,1000);})();
       <li><a href="showroom.html?cat=HIMACS"><b>하이막스</b><span>이음새 없는 인조대리석</span></a></li>
       <li><a href="bmc.html"><b>BMC</b><span>은성이 직접 가공</span></a></li>
     </ul>
+    <div class="hh-band-lx"><img src="images/lx-zin-official-distributor-white.svg" alt="LX Z:IN 공식대리점" width="268" height="100" loading="lazy" decoding="async"></div>
     <button type="button" class="hh-pause" id="heroPause" aria-label="배경 영상 일시정지" aria-pressed="false">
       <svg class="hh-ic-pause" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="6.5" y="5" width="3.6" height="14" rx=".6"/><rect x="13.9" y="5" width="3.6" height="14" rx=".6"/></svg>
       <svg class="hh-ic-play" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8 5.6v12.8a.7.7 0 0 0 1.06.6l10.2-6.4a.7.7 0 0 0 0-1.2L9.06 5a.7.7 0 0 0-1.06.6z"/></svg>
@@ -310,6 +315,33 @@ body.home #dc-root,body.home #dc-root>.sc-host{height:auto!important}
 .hh-pause .hh-ic-play{display:none;margin-left:2px}
 .hh-pause[aria-pressed="true"] .hh-ic-pause{display:none}
 .hh-pause[aria-pressed="true"] .hh-ic-play{display:block}
+
+/* LX 공식대리점 표기 — 흰색 SVG(images/lx-*-official-distributor-white.svg). 크기만 여기서 정하고 그림자·판은 덧대지 않는다 */
+.hh-lxa{margin:0 0 30px;opacity:1;line-height:0}
+.hh-lxa img{display:block;height:88px;width:auto}
+.hh-lxa-m{display:none}
+.hh-lxa-m img{display:block;height:56px;width:auto}
+.hh-band-lx{flex-shrink:0;margin-left:28px;line-height:0}
+.hh-band-lx img{display:block;height:54px;width:auto}
+@media (max-width:1439px){
+  .hh-lxa img{height:76px}
+  .hh-band-lx img{height:46px}
+}
+/* 1200~1319 — 띠에 표기가 들어가 소재 설명이 잘리지 않게 간격·크기를 조금 줄인다 */
+@media (max-width:1319px){
+  .hh-band-lx{margin-left:16px}
+  .hh-band-lx img{height:40px}
+  .hh-band .hh-band-list{gap:0 16px}
+  .hh-band .hh-band-list span{font-size:12px}
+}
+@media (max-width:1023px){
+  .hh-lxa,.hh-band-lx{display:none}
+  .hh-lxa-m{display:block;position:absolute;z-index:2;top:92px;right:var(--gut)}
+}
+@media (max-width:640px){
+  .hh-lxa-m{top:84px}
+  .hh-lxa-m img{height:42px}
+}
 
 @media (max-width:1279px){
   .hh-band-list span{font-size:12.5px}
