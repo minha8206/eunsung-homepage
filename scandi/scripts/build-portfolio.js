@@ -163,10 +163,10 @@ ${o.quietPopup ? QUIET_POPUP : ''}
 <script src="assets/js/inquiry-widget.js" defer></script>
 <script src="assets/js/holiday-popup.js?v=20261130" defer></script>
 <script src="assets/js/login-modal.js" defer></script>
-<script src="assets/js/search-overlay.js" defer></script>
+<script src="assets/js/search-overlay.js?v=20261215" defer></script>
 <script src="js/i18n-portfolio.js" defer></script>
 <script src="js/i18n.js" defer></script>
-<script src="assets/js/mobile-nav.js?v=20261117" defer></script>
+<script src="assets/js/mobile-nav.js?v=20261215" defer></script>
 <script src="assets/js/portfolio.js?v=${ASSET_V}" defer></script>
 ${o.jsonld || ''}
 </head>
@@ -186,7 +186,7 @@ function siteHeader(quoteHref) {
     <a href="showroom.html?cat=VIATERA">엔지니어드 스톤</a>
     <a href="showroom.html?cat=HIMACS">인조대리석</a>
     <a href="bmc.html">BMC</a>
-    <a href="portfolio.html" aria-current="page">시공사례</a>
+    <a href="portfolio.html" aria-current="page">갤러리</a>
     <a href="store.html">스토어</a>
   </nav>
   <div class="nav-right">
@@ -210,7 +210,7 @@ const FOOTER = `<footer class="hf" style="padding:72px 5vw 40px">
     </div>
     <div style="display:flex;gap:64px;flex-wrap:wrap">
       <div><div class="hf-h">소재</div><div class="hf-col"><a class="ft-link" href="showroom.html?cat=PORCELAIN">포세린</a><a class="ft-link" href="showroom.html?cat=VIATERA">엔지니어드 스톤</a><a class="ft-link" href="showroom.html?cat=HIMACS">인조대리석</a><a class="ft-link" href="bmc.html">BMC</a></div></div>
-      <div><div class="hf-h">회사</div><div class="hf-col"><a class="ft-link" href="about.html">회사소개</a><a class="ft-link" href="facility.html">시공 과정</a><a class="ft-link" href="portfolio.html">시공사례</a><a class="ft-link" href="showroom.html?cat=PORCELAIN">쇼룸</a><a class="ft-link" href="store.html">스토어</a></div></div>
+      <div><div class="hf-h">회사</div><div class="hf-col"><a class="ft-link" href="about.html">회사소개</a><a class="ft-link" href="facility.html">시공 과정</a><a class="ft-link" href="portfolio.html">갤러리</a><a class="ft-link" href="showroom.html?cat=PORCELAIN">쇼룸</a><a class="ft-link" href="store.html">스토어</a></div></div>
       <div><div class="hf-h">고객지원</div><div class="hf-col"><a class="ft-link" href="contact.html">문의하기</a><a class="ft-link" href="${KAKAO_URL}" target="_blank" rel="noopener noreferrer">카카오톡 상담</a></div></div>
     </div>
   </div>
@@ -277,7 +277,7 @@ function listPage() {
   }) + siteHeader('contact.html') + `<main class="pfx">
 <div class="pfx-wrap">
   <div class="pfx-head">
-    <h1>시공사례</h1>
+    <h1>갤러리</h1>
     <p><span>은성 직영 공장에서 가공하고 직접 시공한 현장입니다.</span> <span>사례를 누르면 사용한 컬러와 시공 범위를 볼 수 있습니다.</span></p>
   </div>
   <div class="pfx-filter">
@@ -374,7 +374,7 @@ function detailPage(c, i) {
   }) + siteHeader(quote) + `<main class="pfx pfx-detail">
 <div class="pfx-wrap">
   <div class="pfx-top">
-    <nav aria-label="현재 위치"><ol class="pfx-bc"><li><a href="portfolio.html">시공사례</a></li><li aria-hidden="true">/</li><li><a href="portfolio.html?space=${sp.key}">${sp.ko}</a></li><li aria-hidden="true">/</li><li aria-current="page">${esc(title)}</li></ol></nav>
+    <nav aria-label="현재 위치"><ol class="pfx-bc"><li><a href="portfolio.html">갤러리</a></li><li aria-hidden="true">/</li><li><a href="portfolio.html?space=${sp.key}">${sp.ko}</a></li><li aria-hidden="true">/</li><li aria-current="page">${esc(title)}</li></ol></nav>
     <div class="pfx-pn"><a href="${caseHref(prev)}" rel="prev">${svg(IC_L, 16)}<span>이전 사례</span></a><a href="${caseHref(next)}" rel="next"><span>다음 사례</span>${svg(IC_R, 16)}</a></div>
   </div>
   <div class="pfx-main">
@@ -415,7 +415,7 @@ function detailPage(c, i) {
 ${related(c).map((x) => card(x, 9, false)).join('\n')}
     </ul>
   </section>
-  <div class="pfx-end"><a href="portfolio.html">시공사례 목록으로</a></div>
+  <div class="pfx-end"><a href="portfolio.html">갤러리 목록으로</a></div>
 </div>
 </main>
 ` + FOOTER;
@@ -453,7 +453,7 @@ function i18nFile() {
   put('이 현장에 사용한 컬러와, 톤이 가까운 LX 컬러입니다. 누르면 컬러 상세로 이동합니다.',
     'The colour used on this project, with LX colours close in tone. Select one to see its details.');
   put('비슷한 톤의 다른 사례', 'More projects in a similar tone');
-  put('시공사례 목록으로', 'Back to all projects');
+  put('갤러리 목록으로', 'Back to gallery');
   put('포세린 12T', 'Porcelain 12 mm');
   put('비아테라 20T', 'Viatera 20 mm');
   put('엔지니어드 스톤 20T', 'Engineered stone 20 mm');

@@ -44,7 +44,7 @@
   var PRIMARY = [
     { href: 'about.html', label: '회사소개' },
     { href: 'facility.html', label: '시공 과정' },
-    { href: 'portfolio.html', label: '시공사례' },
+    { href: 'portfolio.html', label: '갤러리' },
     { href: 'store.html', label: '스토어' },
     { href: 'contact.html', label: '문의' }
   ];

@@ -37,7 +37,7 @@
     "이 현장과 톤이 가까운 LX 컬러입니다. 누르면 컬러 상세로 이동합니다.": "LX colours close in tone to this project. Select one to see its details.",
     "이 현장에 사용한 컬러와, 톤이 가까운 LX 컬러입니다. 누르면 컬러 상세로 이동합니다.": "The colour used on this project, with LX colours close in tone. Select one to see its details.",
     "비슷한 톤의 다른 사례": "More projects in a similar tone",
-    "시공사례 목록으로": "Back to all projects",
+    "갤러리 목록으로": "Back to gallery",
     "포세린 12T": "Porcelain 12 mm",
     "비아테라 20T": "Viatera 20 mm",
     "엔지니어드 스톤 20T": "Engineered stone 20 mm",

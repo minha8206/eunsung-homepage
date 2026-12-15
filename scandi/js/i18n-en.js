@@ -19,6 +19,7 @@ window.I18N_EN = {
   '인조대리석': 'Solid Surface',
   '세라믹': 'Ceramic',
   '시공사례': 'Projects',
+  '갤러리': 'Gallery',
   '스토어': 'Store',
   '문의': 'Contact',
   /* 모바일 메뉴(mobile-nav.js v3) 라벨 */
@@ -355,6 +356,7 @@ window.I18N_EN = {
     'From measurement to installation — request a quotation built on our ten-stage process.',
   '견적 문의하기': 'Request a quote',
   '시공사례 보기': 'View projects',
+  '갤러리 보기': 'View gallery',
 
   /* ───────── portfolio (시공사례) ───────── */
   'PORTFOLIO · 시공 사례': 'PORTFOLIO',
@@ -625,6 +627,7 @@ window.I18N_EN = {
   '하이막스 — 이음새 없는 100% 아크릴 솔리드 서페이스': 'HIMACS — seamless 100% acrylic solid surface',
   '자체 생산하는 열경화성 성형 컴파운드': 'Thermoset molding compound, produced in-house',
   '주방·욕실·상업공간 시공 레퍼런스': 'Kitchen, bathroom and commercial references',
+  '주방·욕실·상업공간 시공사례 사진': 'Kitchen, bathroom and commercial project photos',
   '견적·시공·자재 문의와 쇼룸 방문 예약': 'Quotes, installation, materials and showroom visits',
 
   /* ───────── 카탈로그 · 톤 라벨 ───────── */
