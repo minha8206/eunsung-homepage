@@ -1,5 +1,12 @@
 # CHANGELOG — esstone.co.kr (scandi/)
 
+## 2026-12-15 · 시공사례 `gangnam-elba` — 화이트 스톤 → 엘바 화이트, 가장 비슷한 컬러 프리미엄 트래버티노
+
+- **kevin 요청**: "화이트 스톤 일자 주방"의 자재는 현대 칸스톤 엘바 화이트다. 이름을 엘바 화이트로, 가장 비슷한 컬러는 라임스톤 화이트(ST110) 대신 프리미엄 트래버티노(ST112)로.
+- `data/cases.json` `gangnam-elba`: tone 화이트 스톤 → **엘바 화이트**(EN Elba White) · color ST110 → **ST112**(`exact:false` 그대로 — "가장 비슷한 컬러") · similar ST112·ST088·WM084 → ST105·ST088·WM084(라임스톤 화이트는 이 사례에서 뺌, 셋째 자리는 다른 프리미엄 트래버티노 사례와 같은 트레버티노 세토소) · material 포세린 12T → **엔지니어드 스톤**(칸스톤은 포세린이 아니다. 두께는 모름 — kevin 확인 대기). 브랜드 이름(현대 칸스톤)은 싣지 않았다. 주소(`/portfolio/gangnam-elba`)는 그대로.
+- `node scandi/scripts/build-portfolio.js` 로 portfolio.html · portfolio/gangnam-elba.html · js/i18n-portfolio.js 다시 생성.
+- 참고: 다른 비-LX 사례 2건(`uijeongbu-counter` 블랙 베인 마블 · `gangdong` 소프트 화이트)은 여전히 제품명 없이 일반 이름이다 — 이 건만 kevin 이 제품명을 지정했다.
+
 ## 2026-12-15 · 쇼룸 — "LX Z:IN 공식대리점"(B Type) 크게 표기
 
 - **kevin 요청**: 쇼룸(소재 컬렉션)의 포세린·엔지니어드 스톤·인조대리석은 전부 LX 제품이니, LX BI 가이드 11.1 "공식대리점 표기"의 **B Type**(LX Z:IN 로고 + 공식대리점)을 사람들이 알아볼 크기로. PC 는 시안 A(제목 오른쪽), 모바일은 1안(제목 옆 작게) 선택. BMC 탭에서는 사라져야 한다.

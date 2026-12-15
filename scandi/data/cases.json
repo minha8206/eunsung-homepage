@@ -761,20 +761,20 @@
     },
     {
       "id": "gangnam-elba",
-      "tone": "화이트 스톤",
+      "tone": "엘바 화이트",
       "use": "일자 주방",
       "space": "kitchen",
       "toneGroup": "white",
       "region": "서울 강남",
-      "material": "포세린 12T",
+      "material": "엔지니어드 스톤",
       "scope": "주방 상판",
       "desc": "화이트 가구에 은은한 결의 화이트 상판을 올린 긴 일자 주방입니다.",
       "color": {
-        "code": "ST110",
+        "code": "ST112",
         "exact": false
       },
       "similar": [
-        "ST112",
+        "ST105",
         "ST088",
         "WM084"
       ],
@@ -784,7 +784,7 @@
         }
       ],
       "en": {
-        "tone": "White Stone",
+        "tone": "Elba White",
         "use": "Single-wall Kitchen",
         "region": "Gangnam, Seoul",
         "scope": "Worktop",
