@@ -31,6 +31,10 @@ window.I18N_EN = {
   '쇼룸': 'Showroom',
   '홈으로 돌아가기': 'Back to home',
   '쇼룸으로 돌아가기': 'Back to showroom',
+  'LX Z:IN 포세린 — 열·칼·얼룩에 강한 대형 슬랩입니다.': 'LX Z:IN porcelain — large-format slabs that stand up to heat, knives and stains.',
+  'LX Z:IN 비아테라 — 천연 석영으로 만든 엔지니어드 스톤입니다.': 'LX Z:IN VIATERA — engineered stone made with natural quartz.',
+  'LX Z:IN 하이막스 — 이음새 없는 인조대리석입니다.': 'LX Z:IN HIMACS — solid surface with inconspicuous seams.',
+  '은성이 직접 가공하는 BMC 인조대리석입니다.': 'BMC solid surface, fabricated in-house by EUNSUNG.',
 
   /* ───────── 공통 · 푸터 / 회사 정보 ───────── */
   '(주)은성': 'EUNSUNG Co., Ltd.',
