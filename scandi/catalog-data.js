@@ -180,6 +180,8 @@ function mapRealItems(raw, { classify, desc, style, styleDefault, specs, stdSize
       style: style[p.collection] || styleDefault,
       brand, origin, material,
       img: p.image, tint: SWATCH_TINT,
+      // 은성이 실제 취급하는 컬러 — 데이터 파일에 "best": true 로 표시한다(쇼룸 카드의 BEST 배지 · 추천순 앞자리)
+      best: !!p.best,
     };
   });
 }

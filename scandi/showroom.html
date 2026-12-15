@@ -19,7 +19,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://esstone.co.kr/showroom.html">
 <!-- 그리드 첫 줄 상품 이미지(LCP) — 카탈로그 JS 가 그린 뒤에야 발견되므로 미리 당겨온다.
-     추천순 첫 두 항목(data/products-terracanto.json 순서). 데이터 순서가 바뀌면 여기도 맞출 것. -->
+     추천순 첫 두 항목(best 먼저, 그 안에서는 data/products-terracanto.json 순서). 데이터 순서·best 가 바뀌면 여기도 맞출 것. -->
 <link rel="preload" as="image" href="images/products/porcelain/WM101.webp" fetchpriority="high">
 <link rel="preload" as="image" href="images/products/porcelain/WM105.webp">
 <!-- v-cloak — 템플릿 원문 가리기.
@@ -4063,6 +4063,11 @@ a:hover{color:#c9a24b}
 .pcard:hover .pimg{transform:scale(1.05)}
 .pcard .pveil{opacity:0;transition:opacity .45s ease}
 .pcard:hover .pveil{opacity:1}
+/* BEST 배지 — 은성이 실제 취급하는 컬러(data/products-*.json 의 "best": true). 금색 대신 제품명과 같은 잉크색.
+   data-on="1" 일 때만 보인다 — 데이터 로드 전 자리표시 카드에는 뜨지 않게. */
+.pbest{display:none;position:absolute;top:14px;left:14px;z-index:2;padding:7px 11px 6px;background:#1c2733;color:#fff;font:700 12px/1 'Manrope';letter-spacing:.06em;box-shadow:0 0 0 1px rgba(255,255,255,.32)}
+.pbest[data-on="1"]{display:block}
+@media (max-width:640px){.pbest{top:8px;left:8px;padding:5px 7px 4px;font-size:10px}}
 .ctab{position:relative;background:none;border:none;padding:20px 4px 18px;cursor:pointer;transition:color .3s}
 .ctab::after{content:'';position:absolute;left:0;right:0;bottom:-1px;height:2px;background:#c9a24b;transform:scaleX(0);transition:transform .35s ease}
 .ctab[data-on="1"]::after{transform:scaleX(1)}
@@ -4262,6 +4267,7 @@ body.nav-open .nav-mobile-panel{display:flex}
             <div class="pveil" style="position:absolute;inset:0;display:flex;align-items:flex-end;background:linear-gradient(180deg,rgba(14,36,64,0) 55%,rgba(14,36,64,.55))">
               <span style="font:600 11px 'Manrope';letter-spacing:.2em;color:#fff;padding:0 0 18px 18px;display:flex;align-items:center;gap:8px">자세히 보기 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></span>
             </div>
+            <span class="pbest" data-on="{{ p.bestOn }}">BEST</span>
           </div>
           <div style="padding-top:16px">
             <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px">
@@ -4452,12 +4458,15 @@ class Component extends DCLogic {
       (styles.length === 0 || styles.includes(p.style))
     );
     if (sort === 'name') items = items.slice().sort((a, b) => a.en.localeCompare(b.en));
+    /* 추천순 — 은성이 실제 취급하는 컬러(best)를 앞에. 그 안에서는 데이터 파일 순서 그대로(안정 정렬). */
+    else items = items.slice().sort((a, b) => (b.best ? 1 : 0) - (a.best ? 1 : 0));
 
     const total = items.length;
     const maxPage = Math.max(1, Math.ceil(total / this.PER_PAGE));
     const safePage = Math.min(page, maxPage);
     const pageItems = items.slice((safePage - 1) * this.PER_PAGE, safePage * this.PER_PAGE).map(p => ({
       ...p,
+      bestOn: p.best ? '1' : '0',
       open: () => { window.location.href = 'product-detail.html?code=' + p.code; },
     }));
 
