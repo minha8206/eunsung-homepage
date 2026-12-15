@@ -58,7 +58,9 @@
 .bmc-tab:hover{border-color:#bf8e5a;color:#a8763f}
 .bmc-tab.is-active{background:#0e2440;border-color:#0e2440;color:#fff}
 @media (max-width:680px){
-  .bmc-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-left:-6vw;margin-right:-6vw;padding-left:6vw;padding-right:6vw}
+  /* 좌우로 화면 끝까지 넘기는 탭 줄 — 바깥 여백은 감싸는 section 의 좌우 여백(5vw)과 같아야 한다.
+     6vw 였을 때는 1vw(약 4px)만큼 페이지가 옆으로 밀렸다(2026-12 수정). */
+  .bmc-tabs{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:6px;margin-left:-5vw;margin-right:-5vw;padding-left:5vw;padding-right:5vw}
 }
 
 /* ---------- 카탈로그 아이템(규격) ---------- */

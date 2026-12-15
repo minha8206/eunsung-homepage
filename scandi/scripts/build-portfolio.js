@@ -29,7 +29,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://esstone.co.kr';
 /* /assets/* 는 1년 immutable 캐시 — portfolio.css · portfolio.js 를 고치면 이 값을 올린다 */
-const ASSET_V = '20261215';
+const ASSET_V = '20261215b';
 const KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
 
 const SPACES = [

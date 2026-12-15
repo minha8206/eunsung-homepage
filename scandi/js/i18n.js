@@ -171,8 +171,27 @@
     else apply();
   }
 
+  /* ---------- EN 전용 레이아웃 보정 ----------
+     푸터 사업자 정보는 항목마다 줄바꿈을 막아 둔다(typography.css `.ft-info > span{white-space:nowrap}`).
+     한국어 주소는 207px 이라 괜찮지만 영문 주소는 70자가 넘는 한 줄(약 480px)이 되어, 폰에서
+     페이지 전체가 옆으로 밀리고 하단 상담 바가 화면 밖으로 나갔다(390px 화면에 폭 498px).
+     영문일 때만 주소 줄바꿈을 허용한다 — apply() 가 <html lang="en"> 을 걸어 준다.
+     회사소개의 주소처럼 `.nowrap` 으로 묶어 둔 한국어 구절도 영문이 되면 같은 일이 생겨서
+     (390px 화면에 폭 590px), 폰 폭에서는 영문일 때 `.nowrap` 도 풀어 준다.
+     CSS 파일이 아니라 여기 두는 이유: site.css 는 버전 없이 1년 캐시라 고쳐도 재방문자에게
+     닿지 않는다. 이 파일은 캐시되지 않고, EN 은 어차피 이 파일이 있어야 켜진다. */
+  function injectEnFixes() {
+    if (document.getElementById('i18n-en-fix')) return;
+    var st = document.createElement('style');
+    st.id = 'i18n-en-fix';
+    st.textContent = 'html[lang="en"] .ft-info > span.ft-info-addr{white-space:normal}' +
+      '@media (max-width:640px){html[lang="en"] .nowrap{white-space:normal}}';
+    document.head.appendChild(st);
+  }
+
   /* ---------- 초기화 ---------- */
   function init() {
+    injectEnFixes();
     dict = window.I18N_EN || {};
     lang = readLang();
     if (lang === 'en') ensureDict(apply);
