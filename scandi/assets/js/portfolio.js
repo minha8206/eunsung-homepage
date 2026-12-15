@@ -4,7 +4,8 @@
    이 파일은 그 위에 동작만 얹는다 — 스크립트가 막혀도 목록·사진·링크는 그대로 보인다.
 
    · 목록: 공간(하나만) · 컬러 톤(다시 누르면 해제) 필터. 고른 값은 주소(?space=&tone=)에 남겨
-     상세에 다녀와도, 주소를 공유해도 같은 결과가 보인다.
+     상세에 다녀와도, 주소를 공유해도 같은 결과가 보인다. ?color=<제품 코드> 로 들어오면
+     그 컬러를 실제로 쓴 사례만 보인다(색상 상세 페이지의 "모두 보기"가 쓰는 주소).
    · 상세: 대표사진 틀은 가로 스크롤 스냅 트랙이다 — 손가락으로 넘기는 것은 브라우저가 하고,
      화살표 · 작은 사진 · 키보드는 그 스크롤 위치만 옮긴다. "크게 보기"는 전체 화면.
    · 옛 주소(portfolio#case/<id>)로 들어오면 새 상세 페이지로 보낸다.
@@ -33,21 +34,29 @@
     var tones = $$('.pfx-tone');
     var countEl = $('.pfx-count b');
     var empty = $('.pfx-empty');
-    var state = { space: 'all', tone: '' };
+    /* 제품 컬러 한 가지만 보기(?color=코드) — 색상 상세 페이지의 "모두 보기"가 이 주소로 온다.
+       그 컬러를 실제로 쓴 사례(data-color)만 남기고, 필터 아래 한 줄에 무엇을 보고 있는지 알린다. */
+    var pick = $('.pfx-pick');
+    var pickName = pick ? $('b', pick) : null;
+    var pickNames = {};
+    try { pickNames = JSON.parse((pick && pick.getAttribute('data-names')) || '{}'); } catch (e) { pickNames = {}; }
+    var state = { space: 'all', tone: '', color: '' };
 
     function valid(list, key, v) {
       return list.some(function (b) { return b.getAttribute(key) === v; });
     }
     function read() {
       var q = new URLSearchParams(location.search);
-      var s = q.get('space'), t = q.get('tone');
+      var s = q.get('space'), t = q.get('tone'), c = q.get('color');
       state.space = s && valid(tabs, 'data-space', s) ? s : 'all';
       state.tone = t && valid(tones, 'data-tone', t) ? t : '';
+      state.color = c && pick && valid(cards, 'data-color', c) ? c : '';
     }
     function write() {
       var q = new URLSearchParams(location.search);
       if (state.space === 'all') q['delete']('space'); else q.set('space', state.space);
       if (!state.tone) q['delete']('tone'); else q.set('tone', state.tone);
+      if (!state.color) q['delete']('color'); else q.set('color', state.color);
       var s = q.toString();
       try { history.replaceState(null, '', location.pathname + (s ? '?' + s : '')); } catch (e) { /* file:// 등 */ }
     }
@@ -55,10 +64,15 @@
       var shown = 0;
       cards.forEach(function (c) {
         var ok = (state.space === 'all' || c.getAttribute('data-space') === state.space) &&
-                 (!state.tone || c.getAttribute('data-tone') === state.tone);
+                 (!state.tone || c.getAttribute('data-tone') === state.tone) &&
+                 (!state.color || c.getAttribute('data-color') === state.color);
         c.hidden = !ok;
         if (ok) shown++;
       });
+      if (pick) {
+        pick.hidden = !state.color;
+        if (state.color && pickName) pickName.textContent = pickNames[state.color] || state.color;
+      }
       tabs.forEach(function (b) {
         b.setAttribute('aria-pressed', b.getAttribute('data-space') === state.space ? 'true' : 'false');
       });
@@ -83,7 +97,11 @@
     });
     var reset = $('.pfx-empty button');
     if (reset) reset.addEventListener('click', function () {
-      state.space = 'all'; state.tone = ''; write(); paint();
+      state.space = 'all'; state.tone = ''; state.color = ''; write(); paint();
+    });
+    var pickOff = pick ? $('button', pick) : null;
+    if (pickOff) pickOff.addEventListener('click', function () {
+      state.color = ''; write(); paint();
     });
 
     read(); paint();

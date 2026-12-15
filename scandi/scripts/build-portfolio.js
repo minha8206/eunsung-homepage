@@ -9,6 +9,7 @@
      portfolio.html              목록 — 공간·컬러 필터, 카드 전부가 HTML 에 들어 있다
      portfolio/<id>.html         상세 — 사례마다 한 페이지(주소 /portfolio/<id>)
      js/i18n-portfolio.js        EN 모드용 사전(사례 제목·설명 + 화면 라벨)
+     data/case-refs.json         색상 상세 페이지용 — 컬러별 실제 시공 사례(앞 3건 + 전체 건수)
      sitemap.xml                 사례 주소 구간(PORTFOLIO-CASES 마커 사이)만 교체
 
    왜 정적 생성인가 — 예전 시공사례는 x-dc(React) 가 브라우저에서 그렸다. 크롤러가 읽는 초기
@@ -28,7 +29,7 @@ const path = require('path');
 const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://esstone.co.kr';
 /* /assets/* 는 1년 immutable 캐시 — portfolio.css · portfolio.js 를 고치면 이 값을 올린다 */
-const ASSET_V = '20261117';
+const ASSET_V = '20261215';
 const KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
 
 const SPACES = [
@@ -231,7 +232,8 @@ const FOOTER = `<footer class="hf" style="padding:72px 5vw 40px">
 function card(c, i, eager) {
   const p0 = c.photos[0];
   const load = eager ? ' loading="eager"' + (i === 0 ? ' fetchpriority="high"' : '') : ' loading="lazy" decoding="async"';
-  return `<li class="pfx-card" data-id="${c.id}" data-space="${c.space}" data-tone="${c.toneGroup}">
+  /* data-color 는 그 컬러를 실제로 쓴 사례에만 단다 — 목록의 ?color=코드 필터가 본다 */
+  return `<li class="pfx-card" data-id="${c.id}" data-space="${c.space}" data-tone="${c.toneGroup}"${c.color.exact ? ' data-color="' + esc(c.color.code) + '"' : ''}>
   <a href="${caseHref(c)}">
     <div class="pfx-pic"><img src="${esc(cardSrc(p0.src))}" alt="${esc(titleOf(c) + ' — ' + c.region + ' 시공 사진')}"${posStyle(p0)}${load}><span class="pfx-n" aria-label="사진 ${c.photos.length}장">${IC_PHOTO}${c.photos.length}</span></div>
     <div class="pfx-cap"><img class="pfx-sw" src="${esc(chipSrc(c.color.code))}" alt="" width="46" height="46" loading="lazy" decoding="async"><div><h3 class="pfx-name">${esc(titleOf(c))}</h3><div class="pfx-meta"><span>${esc(c.region)}</span><span>${esc(c.material)}</span></div></div></div>
@@ -258,6 +260,9 @@ function listPage() {
   const tones = TONES.filter((t) => cases.some((c) => c.toneGroup === t.key))
     .map((t) => `<button type="button" class="pfx-tone" data-tone="${t.key}" aria-pressed="false"><span class="pfx-dot" style="background-image:url(${chipSrc(t.sw)})"></span>${t.ko}</button>`)
     .join('');
+  /* 제품 컬러 한 가지만 보기(?color=코드) 줄에 쓸 이름 — 실제로 쓴 컬러만 */
+  const pickNames = {};
+  for (const c of cases) if (c.color.exact) pickNames[c.color.code] = products[c.color.code].name;
 
   const html = head({
     title: '시공사례 | 포세린 주방 상판·아일랜드·아트월 시공 — 은성 EUNSUNG',
@@ -275,6 +280,7 @@ function listPage() {
   <div class="pfx-filter">
     <div class="pfx-frow"><span class="pfx-flab" id="pfxSpaceLab">공간</span><div class="pfx-opts" role="group" aria-labelledby="pfxSpaceLab">${tabs}</div></div>
     <div class="pfx-frow"><span class="pfx-flab" id="pfxToneLab">컬러</span><div class="pfx-opts" role="group" aria-labelledby="pfxToneLab">${tones}</div><span class="pfx-count" aria-live="polite"><span>사례</span> <b>${cases.length}</b><span>건</span></span></div>
+    <div class="pfx-frow pfx-pick" data-names="${esc(JSON.stringify(pickNames))}" hidden><span class="pfx-flab">제품</span><span class="pfx-pick-t"><b></b><span>시공사례만 보고 있습니다</span></span><button type="button">전체 보기</button></div>
   </div>
   <ul class="pfx-grid" data-filter>
 ${cases.map((c, i) => card(c, i, i < 3)).join('\n')}
@@ -430,6 +436,7 @@ function i18nFile() {
   put('사례', '__HIDE__');
   put('조건에 맞는 사례가 아직 없습니다.', 'No projects match these filters yet.');
   put('필터 초기화', 'Clear filters');
+  put('제품', 'Colour'); put('시공사례만 보고 있습니다', 'projects only'); put('전체 보기', 'Show all');
   put('이전 사례', 'Previous'); put('다음 사례', 'Next');
   put('크게 보기', 'Enlarge'); put('사진', 'Photo');
   put('비슷한 컬러', 'Similar colour'); put('사용 컬러', 'Colour used'); put('가장 비슷한 컬러', 'Closest match');
@@ -484,6 +491,30 @@ function i18nFile() {
   return Object.keys(d).length;
 }
 
+/* ── 색상 상세 페이지용 — 컬러별 실제 시공 사례 ──
+   data/case-refs.json: { "<제품 코드>": { n: 그 컬러를 쓴 사례 수, items: [앞에서부터 3건] } }
+   product-detail.html 의 "이 컬러로 시공한 공간"이 읽는다(catalog-data.js 의 caseRefs).
+   '사용 컬러'(exact:true)인 사례만 싣는다 — '비슷한 컬러'는 그 제품으로 시공한 것이 아니다.
+   순서는 cases.json 순서 그대로라, 색상 페이지에 먼저 보일 현장을 바꾸려면 목록 순서를 바꾼다. */
+const REFS_PER_COLOR = 3;
+function caseRefsFile() {
+  const out = {};
+  for (const c of cases) {
+    if (!c.color.exact) continue;
+    const o = out[c.color.code] || (out[c.color.code] = { n: 0, items: [] });
+    o.n++;
+    if (o.items.length >= REFS_PER_COLOR) continue;
+    const p0 = c.photos[0];
+    const e = c.en || {};
+    const it = { id: c.id, label: c.region + ' · ' + c.use, img: cardSrc(p0.src) };
+    if (e.region && e.use) it.labelEn = e.region + ' · ' + e.use;
+    if (p0.pos) it.pos = p0.pos;
+    o.items.push(it);
+  }
+  fs.writeFileSync(path.join(ROOT, 'data', 'case-refs.json'), JSON.stringify(out, null, 1) + '\n');
+  return Object.keys(out).length;
+}
+
 /* ── 사이트맵 ── */
 function sitemap() {
   const file = 'sitemap.xml';
@@ -514,5 +545,6 @@ for (const f of fs.readdirSync(outDir)) {
 listPage();
 cases.forEach(detailPage);
 const keys = i18nFile();
+const refColors = caseRefsFile();
 const sm = sitemap();
-console.log('시공사례 빌드 완료 — 목록 1 · 상세 ' + cases.length + ' · EN 사전 ' + keys + '개 항목' + (sm ? ' · sitemap 갱신' : ''));
+console.log('시공사례 빌드 완료 — 목록 1 · 상세 ' + cases.length + ' · EN 사전 ' + keys + '개 항목 · 색상 페이지용 컬러 ' + refColors + '개' + (sm ? ' · sitemap 갱신' : ''));

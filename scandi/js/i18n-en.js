@@ -473,6 +473,11 @@ window.I18N_EN = {
   '카페 카운터 상판 시공': 'Café counter top',
   '벽체 및 상판 마감 시공': 'Wall and worktop finish',
   '은성이 시공한 공간': 'Spaces completed by EUNSUNG',
+  /* 이 컬러를 실제로 쓴 사례가 있을 때(2026-12) — 캡션(지역 · 형태)은 data/case-refs.json 의 labelEn 을
+     i18n-products.js 가 합쳐 넣는다. "이 컬러 시공사례 8건 모두 보기" → "All 8 projects in this colour" */
+  '이 컬러로 시공한 공간': 'Spaces completed in this colour',
+  '이 컬러 시공사례': 'All',
+  '건 모두 보기': ' projects in this colour',
   '클릭하면 크게 볼 수 있습니다 ⊕': 'Click to enlarge ⊕',
   '제품을 찾을 수 없습니다': 'Product not found',
   '주소가 잘못되었거나 삭제된 제품입니다.': 'The address is incorrect, or this product has been removed.',

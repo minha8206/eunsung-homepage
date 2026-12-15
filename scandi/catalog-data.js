@@ -236,3 +236,18 @@ export const REFERENCES = {
   gray: REFERENCE_WORKS,
   dark: REFERENCE_WORKS,
 };
+
+// 컬러별 실제 시공 사례 — data/case-refs.json
+// (scripts/build-portfolio.js 가 data/cases.json 의 '사용 컬러' 사례에서 만든다. 직접 고치지 말 것.)
+// 모양: { "<제품 코드>": { n: 그 컬러를 쓴 사례 수, items: [{ id, label, labelEn, img, pos }] (앞 3건) } }
+// 색상 상세 페이지의 "이 컬러로 시공한 공간"이 쓴다. 이 컬러의 사례가 없으면 위 공통 레퍼런스가 나온다.
+// 카탈로그와 따로 받는다 — 파일이 없거나 실패해도 쇼룸·제품 정보는 그대로 뜬다.
+let caseRefsLoaded = null;
+export function getCaseRefs() {
+  if (!caseRefsLoaded) {
+    caseRefsLoaded = fetch('data/case-refs.json')
+      .then(res => (res.ok ? res.json() : {}))
+      .catch(() => ({}));
+  }
+  return caseRefsLoaded;
+}

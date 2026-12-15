@@ -266,8 +266,11 @@ a:hover{color:#c9a24b}
 .btn-line:hover{border-color:#c9a24b;color:#a8763f}
 .qcard .qimg{transition:transform .6s cubic-bezier(.22,1,.36,1)}
 .qcard:hover .qimg{transform:scale(1.04)}
+.refcard{display:block;color:inherit;text-decoration:none}
 .refcard .rimg{transition:transform .6s cubic-bezier(.22,1,.36,1)}
 .refcard:hover .rimg{transform:scale(1.04)}
+.refmore{display:inline-block;padding:8px 0;font:600 13px 'Manrope';color:#0e2440;text-decoration:underline;text-underline-offset:4px}
+.refmore:hover{color:#a8763f}
 .nav-drop-item-sep{border-top:1px solid rgba(14,36,64,.08);margin-top:4px;padding-top:14px}
 .nav-toggle-input{display:none}
 .nav-burger{display:none;width:34px;height:34px;border-radius:50%;align-items:center;justify-content:center;border:1px solid rgba(14,36,64,.18);background:rgba(255,255,255,.08);cursor:pointer}
@@ -456,20 +459,27 @@ body.nav-open .nav-mobile-panel{display:flex}
 <!-- ===================== 레퍼런스 ===================== -->
 <div data-screen-label="레퍼런스" style="max-width:1320px;margin:0 auto;padding:96px 4vw 0">
   <div style="display:flex;align-items:baseline;justify-content:space-between;border-bottom:2px solid #0e2440;padding-bottom:14px">
-    <h2 style="margin:0;font:500 28px 'Cormorant Garamond';color:#0e2440">은성이 시공한&nbsp;공간</h2>
+    <h2 style="margin:0;font:500 28px 'Cormorant Garamond';color:#0e2440">{{ refsTitle }}</h2>
     <span style="font:600 10px 'Manrope';letter-spacing:.28em;color:#a8763f">INSTALLED BY EUNSUNG</span>
   </div>
+  <!-- 이 컬러를 실제로 쓴 시공사례가 있으면 그 현장 사진(최대 3곳, 누르면 사례 상세로),
+       없으면 공통 레퍼런스 사진. 데이터는 data/case-refs.json (scripts/build-portfolio.js 가 만든다). -->
   <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:24px;margin-top:30px">
     <sc-for list="{{ refs }}" as="r" hint-placeholder-count="3">
-      <div class="refcard">
+      <a class="refcard" href="{{ r.href }}">
         <div style="position:relative;aspect-ratio:4/3;overflow:hidden;background:#F5F1E8">
           <span class="imgph">{{ r.label }}</span>
-          <img class="rimg pimgx" src="{{ r.img }}" alt="{{ r.label }} — 은성 시공 사례" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+          <img class="rimg pimgx" src="{{ r.img }}" alt="{{ r.label }} — 은성 시공 사례" loading="lazy" decoding="async" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:{{ r.pos }}">
         </div>
         <div style="font:500 12.5px 'Manrope';color:#5a6474;margin-top:12px">{{ r.label }}</div>
-      </div>
+      </a>
     </sc-for>
   </div>
+  <sc-if value="{{ refsMore }}" hint-placeholder-val="{{ false }}">
+    <div style="margin-top:28px;text-align:right">
+      <a class="refmore" href="{{ refsMoreHref }}"><span>이 컬러 시공사례</span> <span>{{ refsMoreN }}</span><span>건 모두 보기</span></a>
+    </div>
+  </sc-if>
 </div>
 
 <div style="height:120px"></div>
@@ -560,11 +570,13 @@ class Component extends DCLogic {
 
   async componentDidMount() {
     const mod = await import('./catalog-data.js');
-    await mod.getCatalog();
+    /* 컬러별 실제 시공 사례(data/case-refs.json)는 카탈로그와 같이 받는다. 못 받아도 빈 값이 온다 */
+    const [, caseRefs] = await Promise.all([mod.getCatalog(), mod.getCaseRefs ? mod.getCaseRefs() : {}]);
     const code = new URLSearchParams(window.location.search).get('code') || '';
     this.product = mod.findProduct(code);
     this.TONE_LABEL = mod.TONE_LABEL;
     this.REFERENCES = mod.REFERENCES;
+    this.caseRefs = caseRefs || {};
     this.setState({ loaded: true });
     this._onKey = (e) => { if (e.key === 'Escape' && this.state.zoomed) this.setState({ zoomed: false }); };
     window.addEventListener('keydown', this._onKey);
@@ -583,10 +595,17 @@ class Component extends DCLogic {
         catKo: '', catEn: '', catHref: 'showroom.html', contactHref: 'contact.html',
         showLx: true, whyCardCols: '1fr 1fr',
         specRows: [], detailRows: [], refs: [], qualities: [],
+        /* 제목은 데이터가 온 뒤에 한 번만 넣는다 — EN 사전이 글자 노드의 첫 한국어를 기억하므로
+           자리표시 문구를 먼저 넣으면 나중에 바뀐 제목이 EN 에서 옛 번역으로 남는다. */
+        refsTitle: '', refsMore: false, refsMoreHref: 'portfolio.html', refsMoreN: '',
         openZoom: () => {}, closeZoom: () => {},
       };
     }
     const toneLabel = this.TONE_LABEL[p.tone] || p.tone;
+    /* 이 컬러를 실제로 쓴 시공사례 — 있으면 그 현장(앞 3곳)을, 없으면 공통 레퍼런스 사진을 보여 준다.
+       3곳보다 많으면 "모두 보기"가 시공사례 목록을 이 컬러로 걸러 연다(portfolio.html?color=코드). */
+    const real = (this.caseRefs || {})[p.code];
+    const hasReal = !!(real && real.items && real.items.length);
     const nums = ['01', '02', '03', '04'];
     return {
       found: true, notFound: false, zoomed,
@@ -616,7 +635,13 @@ class Component extends DCLogic {
       showLx: p.catKey !== 'BMC',
       // LX 인증 카드가 빠지면 3장만 남는다 — 2열이면 한 칸이 비므로 3열로
       whyCardCols: p.catKey === 'BMC' ? 'repeat(3, minmax(0, 1fr))' : '1fr 1fr',
-      refs: this.REFERENCES[p.tone] || [],
+      refs: hasReal
+        ? real.items.map((r) => ({ img: r.img, label: r.label, href: 'portfolio/' + r.id + '.html', pos: r.pos || '50% 50%' }))
+        : (this.REFERENCES[p.tone] || []).map((r) => ({ img: r.img, label: r.label, href: 'portfolio.html', pos: '50% 50%' })),
+      refsTitle: hasReal ? '이 컬러로 시공한\u00a0공간' : '은성이 시공한\u00a0공간',
+      refsMore: hasReal && real.n > real.items.length,
+      refsMoreHref: 'portfolio.html?color=' + encodeURIComponent(p.code),
+      refsMoreN: hasReal ? String(real.n) : '',
       qualities: (this.QUALITIES[p.catKey] || []).map((q, i) => ({ ...q, num: nums[i] })),
       openZoom: () => this.setState({ zoomed: true }),
       closeZoom: () => this.setState({ zoomed: false }),

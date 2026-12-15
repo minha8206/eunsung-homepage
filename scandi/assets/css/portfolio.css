@@ -75,6 +75,12 @@ body.pfx-page{margin:0;background:#fff;color:var(--ink);font-family:var(--sans);
 .pfx-tone[aria-pressed="true"] .pfx-dot{box-shadow:inset 0 0 0 1px rgba(22,32,42,.16),0 0 0 2px #fff,0 0 0 4px var(--ink)}
 .pfx-count{flex:none;margin-left:auto;padding-left:16px;font:400 14px/1 var(--sans);color:var(--mute);white-space:nowrap}
 .pfx-count b{font-weight:400}
+/* 제품 컬러 한 가지만 보는 중(?color=코드) — 필터 맨 아래 한 줄 */
+.pfx-pick[hidden]{display:none}
+.pfx-pick-t{min-width:0;font:400 16px/1.4 var(--sans);color:var(--ink)}
+.pfx-pick-t b{font-weight:700;margin-right:5px}
+.pfx-pick button{-webkit-appearance:none;appearance:none;flex:none;margin-left:auto;padding:8px 0 8px 16px;border:0;background:none;font:500 14px/1 var(--sans);color:var(--lake);text-decoration:underline;text-underline-offset:3px;white-space:nowrap;cursor:pointer}
+.pfx-pick button:hover{color:var(--ink)}
 
 /* ── 카드 (목록 · 상세의 "다른 사례" 공용) ── */
 .pfx-grid{list-style:none;margin:0;padding:0 0 96px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:56px 32px}

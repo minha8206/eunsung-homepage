@@ -22,6 +22,7 @@
 <!-- 프로젝트별 규칙, 네이밍, 스타일 -->
 
 - 시공사례는 생성물이다(2026-11 개편) — `scandi/data/cases.json` 만 고치고 `node scandi/scripts/build-portfolio.js`. `portfolio.html` · `portfolio/*.html` · `js/i18n-portfolio.js` · sitemap 의 PORTFOLIO-CASES 구간은 직접 고치지 말 것 (자세한 건 [skills/web-dev/portfolio-cases.md](../skills/web-dev/portfolio-cases.md))
+- 색상 상세(product-detail.html)의 "이 컬러로 시공한 공간"은 `data/case-refs.json`(생성물, 직접 고치지 말 것)을 읽는다 — build-portfolio.js 가 cases.json 의 `exact:true` 사례에서 컬러별로 앞 3건 + 전체 건수를 뽑는다. 색상 페이지에 먼저 보일 현장을 바꾸려면 cases.json 순서를 바꾸고 다시 빌드. 3건보다 많으면 "모두 보기" → `portfolio.html?color=<코드>` (2026-12-15)
 - 하위 폴더 페이지(`portfolio/<id>.html`)는 `<base href="/">` 를 둔다 — 공통 스크립트가 `contact.html` 같은 상대 주소를 쓴다. 그 안에서는 `#..` 만 적은 링크 금지
 - 파비콘은 `scandi/` 루트의 `favicon.ico` · `favicon-96.png` · `favicon-192.png` · `apple-touch-icon.png`(2026-12-11). 새 페이지는 `<head>` viewport 아래에 link 4줄(시공사례는 build-portfolio.js 템플릿에 있음). 로고 교체는 같은 이름으로 덮어쓰기 — 보호 파일 2개는 link 없이 `/favicon.ico` 자동 요청에 맡긴다
 - 구글 서치 콘솔: 속성 `https://esstone.co.kr/`(URL 접두어, kevin 구글 계정). 소유 확인은 `index.html` head 의 `google-site-verification` 메타 태그 — 지우면 풀린다. 사이트 이름(WebSite)은 `build-seo.js` 의 `website()` 가 홈에만 넣는다 (2026-12-14)
@@ -54,6 +55,8 @@
 
 - AskUserQuestion에 60초간 응답 없으면 타임아웃됨 — 이미지 소스 등 진짜 막힌 결정은 최선의 판단(placeholder 등)으로 진행하고 나중에 되돌리기 쉽게 만들어둘 것
 - support.js 가 `#dc-root` 를 height:100% 로 고정한다 — x-dc 밖(뒤)에 섹션을 두면 겹치므로 그 페이지에서 `#dc-root{height:auto!important}` 로 풀 것 (2026-11 index.html)
+- i18n.js 는 글자 노드가 처음 번역될 때의 한국어를 기억한다 — x-dc 가 같은 자리의 문구를 나중에 다른 한국어로 바꾸면 EN 에서는 옛 번역이 남는다. 바뀔 문구는 로딩 중 값을 빈 문자열로 두고 데이터가 온 뒤 한 번만 넣을 것 (2026-12 product-detail 의 refsTitle)
+- EN 사전 본체(`js/i18n-en.js`)는 `window.I18N_EN` 이 비어 있을 때만 내려받는다 — 다른 스크립트가 먼저 `window.I18N_EN = {}` 를 만들면 본체가 안 온다(쇼룸·색상 상세에서 EN 을 눌러도 메뉴가 한국어로 남던 원인, 2026-12-15 i18n-products.js 수정). 사전에 항목을 보탤 땐 i18n-portfolio.js · i18n-products.js 처럼 대입되는 순간에 합칠 것
 - x-dc 템플릿 안 버튼의 `onClick="{{ fn }}"` 은 로직 클래스에 fn 이 없어도 조용히 아무 일도 안 한다 — 예전 메인 문의 폼이 이렇게 몇 달간 접수가 안 됐음. 폼은 x-dc 밖 일반 HTML + home.js 로 처리
 - 원격 세션의 VM(device_bash)은 이 repo 에 커밋까지는 되지만(삭제 권한 필요: git lock 파일) push 는 GitHub 자격증명이 없어 안 된다 → kevin 이 GitHub Desktop 등에서 Push
 - `/assets/*` · `/images/*` · `/vendor/*` 는 `_headers` 에서 1년 immutable 캐시 — 같은 이름으로 고치면 재방문자는 옛 파일을 계속 쓴다. 고친 파일은 참조에 `?v=날짜` 를 붙이거나 새 이름으로 (2026-11 home.js 사고)
