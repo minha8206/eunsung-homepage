@@ -163,7 +163,7 @@ ${o.quietPopup ? QUIET_POPUP : ''}
 <script src="assets/js/inquiry-widget.js" defer></script>
 <script src="assets/js/holiday-popup.js?v=20261130" defer></script>
 <script src="assets/js/login-modal.js" defer></script>
-<script src="assets/js/search-overlay.js?v=20261215" defer></script>
+<script src="assets/js/search-overlay.js?v=20261216" defer></script>
 <script src="js/i18n-portfolio.js" defer></script>
 <script src="js/i18n.js" defer></script>
 <script src="assets/js/mobile-nav.js?v=20261215" defer></script>

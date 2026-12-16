@@ -31,6 +31,8 @@
 - **쇼룸은 소재별 페이지다**(2026-12-15): `showroom.html?cat=` 한 파일이지만 화면에는 탭·"소재 컬렉션"이 없고 소재 이름이 제목이다. 페이지 안에 다른 소재로 가는 링크·탭을 다시 넣지 말 것(kevin: 각각 분리). 금색 영문 소제목(SHOWROOM · 쇼룸 류)도 넣지 않는다
 - 쇼룸 BEST 배지는 `data/products-*.json` 의 `"best": true` 로 정한다(2026-12-15, 포세린 실제 취급 13종) — 추천순에서 앞에 온다. 데이터 파일의 **순서는 바꾸지 말 것**: `catalog-data.js` 의 `mapRealItems` 가 순서(i)로 규격을 번갈아 매기고, showroom.html `<head>` preload · JSON-LD 도 순서에 묶여 있다
 
+- **스토어(`store.html` · `store-gorilla-grip.html` · `assets/css/store.css`)는 일반 쇼핑몰 상품 페이지 틀이다**(2026-12-16 개편): 색은 검정·회색뿐(금색 · 남색 · 하늘색 금지, 카카오 노랑만 예외), 글꼴 Pretendard 하나, 정보는 표(위 검은 줄 + 회색 머리칸)로. 가격은 "가격 문의", 재고 수량은 적지 않는다 — JSON-LD 에도 Product · Offer 를 넣지 않는다. 클래스 접두사 `.stx-`. store.css 를 고치면 두 페이지의 `?v=` 를 올릴 것. 상세의 폼에는 `id="inquiry"` 를 두지 않는다(플로팅 "견적 문의" · 팝업 CTA 가 그리로 내려간다)
+
 - `eunsung-homepage`: 실사진(라이프스타일/쇼룸 등 마케팅용 컷)이 부족함 — 현재 `images/`엔 시공 중(보양필름·박스 그대로) 사진뿐. 새 사진 필요한 요청 오면 kevin에게 확보 방법부터 확인할 것
 
 - 사내 앱 `은성 워크`는 `scandi/work/` (주소 `/work/`), 빌드 없음. 서버는 홈페이지와 **다른** Supabase 프로젝트 `eunsung-work` — 구조는 [work-backend/README.md](../work-backend/README.md). 접속코드는 저장소에 적지 않는다
