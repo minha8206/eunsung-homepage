@@ -39,6 +39,7 @@
 
 ## 도구 & 워크플로우
 
+- 카카오톡 상담 주소는 카카오톡 채널 1:1 채팅 `https://pf.kakao.com/_ZVyxmX/chat`(2026-12-17, 예전 오픈채팅 `open.kakao.com/o/sS7BnYyc` 에서 교체). 주소가 적힌 곳: `inquiry-widget.js` · `mobile-nav.js` · `holiday-popup.js` 의 `KAKAO_URL`, `build-portfolio.js` 의 `KAKAO_URL`(고친 뒤 다시 빌드), index · contact · store 2개 · product-detail(보호 파일)의 본문 링크. `inquiry-widget.js` 를 고치면 참조의 `?v=` 도 올릴 것
 - holiday-popup.js 를 고치면 `?v=` 를 올린다 — 손으로 쓴 페이지 9개 + `scripts/build-portfolio.js` 안의 참조(고친 뒤 다시 빌드). 기간은 `CONFIG.END_AT` 도 같이 볼 것 (2026-11-30)
 - 오른쪽 아래는 플로팅 상담 버튼(.iw-root, z 9999, 높이 약 162px)·모바일 하단 CTA 바(.es-ctabar, z 9000) 자리 — 새 고정 요소(팝업 등)는 이 둘을 피하거나 같은 z 로 DOM 뒤에 붙일 것 (2026-11 holiday-popup.js)
 

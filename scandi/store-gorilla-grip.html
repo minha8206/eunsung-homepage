@@ -42,18 +42,18 @@ setTimeout(add,1000);})();
 <!-- 공통 CSS 는 site.css 한 파일(scripts/build-css.js 가 만든다). 스토어 전용은 store.css — /assets 는 1년 캐시라 고치면 ?v= 를 올릴 것. -->
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/store.css?v=20261216">
-<script src="assets/js/inquiry-widget.js" defer></script>
+<script src="assets/js/inquiry-widget.js?v=20261217" defer></script>
 <!-- 연말 프로모션 팝업(holiday-popup.js)은 오른쪽 아래 380px 카드로 바로 뜨는데, 스토어에서는 그 자리가 가격·구매 문의 단추다.
      갤러리 상세(build-portfolio.js 의 QUIET_POPUP)와 같은 방식으로 이 페이지에서만 작은 탭으로 시작하게 한다:
      팝업이 읽는 "접어 둠" 표시를 먼저 켜 두고, 페이지가 다 뜨면 우리가 켠 표시만 다시 끈다. 방문자가 직접 닫았던 경우는 건드리지 않는다. -->
 <script>
 (function(){try{var k='esh_minimized';if(sessionStorage.getItem(k))return;sessionStorage.setItem(k,'1');addEventListener('load',function(){setTimeout(function(){try{sessionStorage.removeItem(k)}catch(e){}},0)})}catch(e){}})();
 </script>
-<script src="assets/js/holiday-popup.js?v=20261130" defer></script>
+<script src="assets/js/holiday-popup.js?v=20261217" defer></script>
 <script src="assets/js/login-modal.js" defer></script>
 <script src="assets/js/search-overlay.js?v=20261216" defer></script>
 <script src="js/i18n.js" defer></script>
-<script src="assets/js/mobile-nav.js?v=20261215" defer></script>
+<script src="assets/js/mobile-nav.js?v=20261217" defer></script>
 <!-- SEO-JSONLD:START -->
 <!-- 스토어 페이지는 scripts/build-seo.js 의 PAGES 목록에 없다 — 이 구간은 수기로 관리한다.
      가격을 "문의"로 바꾸면서(2026-12-16) Product · Offer 는 뺐다. 가격 없는 Offer 는 검색 콘솔에 오류로 잡힌다.
@@ -413,7 +413,7 @@ setTimeout(add,1000);})();
               <tr><th scope="row">증빙</th><td>세금계산서 또는 현금영수증 발행</td></tr>
               <tr><th scope="row">방문 수령</th><td>은성 쇼룸에서 직접 받아 가실 수 있습니다. 배송비가 없고, 받으실 때 작동 방법을 안내해 드립니다.<small>경기도 포천시 가산면 정금로 356-39</small></td></tr>
               <tr><th scope="row">화물 배송</th><td>케이스째 포장해 전국 화물로 보내 드립니다. 배송비는 지역에 따라 달라 견적서에 함께 적어 드립니다.</td></tr>
-              <tr><th scope="row">문의</th><td><a class="num" href="tel:0315447272">031-544-7272</a> <span class="num">(평일 08:30–17:30)</span><br><a class="num" href="tel:01054302580">010-5430-2580</a><br><a href="https://open.kakao.com/o/sS7BnYyc" target="_blank" rel="noopener noreferrer">카카오톡 채널</a></td></tr>
+              <tr><th scope="row">문의</th><td><a class="num" href="tel:0315447272">031-544-7272</a> <span class="num">(평일 08:30–17:30)</span><br><a class="num" href="tel:01054302580">010-5430-2580</a><br><a href="https://pf.kakao.com/_ZVyxmX/chat" target="_blank" rel="noopener noreferrer">카카오톡 채널</a></td></tr>
             </tbody>
           </table>
         </section>
@@ -515,7 +515,7 @@ setTimeout(add,1000);})();
               <span>영업일 기준 1일 안에 견적서와 함께 연락드리겠습니다.<br>급하시면 031-544-7272로 전화 주세요.</span>
             </div>
           </div>
-          <p class="stx-form-tel">전화나 카카오톡이 편하시면 <a class="num" href="tel:0315447272">031-544-7272</a> <span class="num">(평일 08:30–17:30)</span> 또는 <a href="https://open.kakao.com/o/sS7BnYyc" target="_blank" rel="noopener noreferrer">카카오톡 채널</a>로 연락 주세요.</p>
+          <p class="stx-form-tel">전화나 카카오톡이 편하시면 <a class="num" href="tel:0315447272">031-544-7272</a> <span class="num">(평일 08:30–17:30)</span> 또는 <a href="https://pf.kakao.com/_ZVyxmX/chat" target="_blank" rel="noopener noreferrer">카카오톡 채널</a>로 연락 주세요.</p>
         </section>
 
       </div>
@@ -530,7 +530,7 @@ setTimeout(add,1000);})();
       <div class="stx-cta">
         <a class="stx-btn stx-btn--pri stx-btn--block" href="#order">구매 문의하기</a>
         <div class="stx-cta-row">
-          <a class="stx-btn stx-btn--kakao stx-btn--sm" href="https://open.kakao.com/o/sS7BnYyc" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.64 1.75 4.96 4.39 6.29-.19.7-.7 2.57-.8 2.97-.13.5.18.49.38.36.16-.1 2.53-1.72 3.56-2.42.63.09 1.28.14 1.97.14 5.25 0 9.5-3.36 9.5-7.5s-4.25-7.5-9.5-7.5z"/></svg>카카오톡 문의</a>
+          <a class="stx-btn stx-btn--kakao stx-btn--sm" href="https://pf.kakao.com/_ZVyxmX/chat" target="_blank" rel="noopener noreferrer"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3.5C6.75 3.5 2.5 6.86 2.5 11c0 2.64 1.75 4.96 4.39 6.29-.19.7-.7 2.57-.8 2.97-.13.5.18.49.38.36.16-.1 2.53-1.72 3.56-2.42.63.09 1.28.14 1.97.14 5.25 0 9.5-3.36 9.5-7.5s-4.25-7.5-9.5-7.5z"/></svg>카카오톡 문의</a>
           <a class="stx-btn stx-btn--sec stx-btn--sm" href="tel:01054302580"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.127.96.36 1.903.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.907.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>전화 문의</a>
         </div>
       </div>
@@ -556,7 +556,7 @@ setTimeout(add,1000);})();
     <div style="display:flex;gap:64px;flex-wrap:wrap">
       <div><div class="hf-h">소재</div><div class="hf-col"><a class="ft-link" href="showroom.html?cat=PORCELAIN">포세린</a><a class="ft-link" href="showroom.html?cat=VIATERA">엔지니어드 스톤</a><a class="ft-link" href="showroom.html?cat=HIMACS">인조대리석</a><a class="ft-link" href="bmc.html">BMC</a></div></div>
       <div><div class="hf-h">회사</div><div class="hf-col"><a class="ft-link" href="about.html">회사소개</a><a class="ft-link" href="facility.html">시공 과정</a><a class="ft-link" href="portfolio.html">갤러리</a><a class="ft-link" href="showroom.html?cat=PORCELAIN">쇼룸</a><a class="ft-link" href="store.html">스토어</a></div></div>
-      <div><div class="hf-h">고객지원</div><div class="hf-col"><a class="ft-link" href="contact.html">문의하기</a><a class="ft-link" href="https://open.kakao.com/o/sS7BnYyc" target="_blank" rel="noopener noreferrer">카카오톡 상담</a></div></div>
+      <div><div class="hf-h">고객지원</div><div class="hf-col"><a class="ft-link" href="contact.html">문의하기</a><a class="ft-link" href="https://pf.kakao.com/_ZVyxmX/chat" target="_blank" rel="noopener noreferrer">카카오톡 상담</a></div></div>
     </div>
   </div>
   <div class="hf-bottom">

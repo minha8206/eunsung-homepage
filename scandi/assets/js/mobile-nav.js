@@ -35,7 +35,7 @@
    - 새 라벨(메뉴 · 대표전화 · 휴대전화)의 영문은 js/i18n-en.js 에 있다. */
 (function () {
   var OPEN = 'nav-open';
-  var KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
+  var KAKAO_URL = 'https://pf.kakao.com/_ZVyxmX/chat';
   var TEL_NUM = '031-544-7272';
   var MOBILE_NUM = '010-5430-2580';
 

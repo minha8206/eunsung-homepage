@@ -1,5 +1,13 @@
 # CHANGELOG — esstone.co.kr (scandi/)
 
+## 2026-12-17 · 카카오톡 상담 링크 — 오픈채팅 → 카카오톡 채널 1:1 채팅
+
+- **kevin 요청**: 카카오톡 채널(LX하우시스 은성 포세린)을 개설했으니 카톡을 연결해 달라.
+- 주소: `https://open.kakao.com/o/sS7BnYyc`(오픈채팅) → `https://pf.kakao.com/_ZVyxmX/chat`(채널 1:1 채팅). 채널 홈은 `https://pf.kakao.com/_ZVyxmX`. 채널 공개 · 검색 허용 · 1:1 채팅(09:00~18:00)은 파트너센터에서 켜져 있는 것을 확인만 했다(설정 변경 없음).
+- 바꾼 곳: `assets/js/inquiry-widget.js`(플로팅 버튼 · 모바일 하단 바) · `assets/js/mobile-nav.js` · `assets/js/holiday-popup.js` · `index.html`(문의 섹션 · 푸터) · `contact.html` · `store.html` · `store-gorilla-grip.html` · `scripts/build-portfolio.js`(→ 다시 빌드: `portfolio.html` + 상세 57개).
+- 캐시: `inquiry-widget.js` 참조에 처음으로 `?v=20261217` 을 붙였다(그동안 버전 없이 불러와서 재방문자는 옛 주소가 남는다). `mobile-nav.js` · `holiday-popup.js` 도 `?v=20261217`. 대상: about · bmc · bmc/products · contact · facility · index · privacy · store 2개 · `build-portfolio.js` 템플릿.
+- **남은 것(보호 파일 — kevin 확인 전이라 손대지 않음)**: `product-detail.html` 의 "카카오톡 상담" 버튼 1곳은 아직 오픈채팅 주소다. `showroom.html` · `product-detail.html` 은 스크립트 `?v=` 도 그대로라, 예전에 방문한 사람은 이 두 페이지에서 옛 주소(오픈채팅)가 나올 수 있다. 오픈채팅방을 닫기 전에 이 둘부터 바꿀 것.
+
 ## 2026-12-16 · 스토어 — 강압 변압기 "필요" → "포함"
 
 - **kevin 요청**: 변압기도 같이 준다. 전원 칸의 "강압 변압기 필요"를 없애 달라.

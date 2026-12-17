@@ -6,7 +6,7 @@
    2026-09: 접힘/펼침 토글(채팅 아이콘 메인 버튼 · X 닫기 · 안내 말풍선)을 없애고
    카카오톡 상담 · 전화 문의 · 견적 문의 3개 버튼을 항상 펼쳐진 상태로 보여준다. */
 (function () {
-  var KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
+  var KAKAO_URL = 'https://pf.kakao.com/_ZVyxmX/chat';
   /* 발신은 휴대폰으로 받는다 — 대표번호(031-544-7272)는 표기용으로 푸터·문의
      페이지에 그대로 남아 있고, 위젯/하단 CTA 바의 통화 버튼만 이 번호를 쓴다. */
   var TEL_URL = 'tel:01054302580';

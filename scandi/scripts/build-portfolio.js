@@ -30,7 +30,7 @@ const ROOT = path.resolve(__dirname, '..');
 const SITE = 'https://esstone.co.kr';
 /* /assets/* 는 1년 immutable 캐시 — portfolio.css · portfolio.js 를 고치면 이 값을 올린다 */
 const ASSET_V = '20261215c';
-const KAKAO_URL = 'https://open.kakao.com/o/sS7BnYyc';
+const KAKAO_URL = 'https://pf.kakao.com/_ZVyxmX/chat';
 
 const SPACES = [
   { key: 'kitchen', ko: '주방', en: 'Kitchen' },
@@ -160,13 +160,13 @@ setTimeout(add,1000);})();
 <link rel="stylesheet" href="assets/css/site.css">
 <link rel="stylesheet" href="assets/css/portfolio.css?v=${ASSET_V}">
 ${o.quietPopup ? QUIET_POPUP : ''}
-<script src="assets/js/inquiry-widget.js" defer></script>
-<script src="assets/js/holiday-popup.js?v=20261130" defer></script>
+<script src="assets/js/inquiry-widget.js?v=20261217" defer></script>
+<script src="assets/js/holiday-popup.js?v=20261217" defer></script>
 <script src="assets/js/login-modal.js" defer></script>
 <script src="assets/js/search-overlay.js?v=20261216" defer></script>
 <script src="js/i18n-portfolio.js" defer></script>
 <script src="js/i18n.js" defer></script>
-<script src="assets/js/mobile-nav.js?v=20261215" defer></script>
+<script src="assets/js/mobile-nav.js?v=20261217" defer></script>
 <script src="assets/js/portfolio.js?v=${ASSET_V}" defer></script>
 ${o.jsonld || ''}
 </head>
