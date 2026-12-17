@@ -1,12 +1,21 @@
 # CHANGELOG — esstone.co.kr (scandi/)
 
+## 2026-12-17 · 카카오톡 상담 링크 — 쇼룸 · 색상 상세도 채널로 (오픈채팅 주소 전부 제거)
+
+- **kevin 요청**: "오픈채팅 싹 없애고 다 채널로. 쇼룸 · 색상 상세 오픈채팅도 채널로 바꿔 줘." (보호 파일 2개 수정 허락)
+- **보호 파일 `product-detail.html`**: "카카오톡 상담" 버튼 주소 → `https://pf.kakao.com/_ZVyxmX/chat`. 스크립트 참조 `inquiry-widget.js` → `?v=20261217`(처음 붙임), `mobile-nav.js?v=20261215` → `20261217`. 그 밖에는 손대지 않았다.
+- **보호 파일 `showroom.html`**: 본문에 카톡 주소는 없다. 스크립트 참조 두 줄만 위와 같이 `?v=20261217` — 예전 방문자에게 옛 위젯(오픈채팅)이 남지 않게.
+- 저장소 루트의 옛 시안 `eunseong_redesign.html`(배포 안 됨)에 남아 있던 오픈채팅 주소 11곳도 채널 주소로 바꿨다. 이제 코드 어디에도 `open.kakao.com` 이 없다(이 CHANGELOG 와 MEMORY.md 의 기록 제외).
+- 채널 채팅 가능 시간: kevin 요청으로 파트너센터에서 평일 09:00~18:00 → **평일 08:30~18:00** 으로 바꿨다(요일은 그대로 월~금).
+- 오픈채팅방 자체는 kevin 이 그대로 둔다(예전 방문자 · 이미 대화 중인 고객용).
+
 ## 2026-12-17 · 카카오톡 상담 링크 — 오픈채팅 → 카카오톡 채널 1:1 채팅
 
 - **kevin 요청**: 카카오톡 채널(LX하우시스 은성 포세린)을 개설했으니 카톡을 연결해 달라.
 - 주소: `https://open.kakao.com/o/sS7BnYyc`(오픈채팅) → `https://pf.kakao.com/_ZVyxmX/chat`(채널 1:1 채팅). 채널 홈은 `https://pf.kakao.com/_ZVyxmX`. 채널 공개 · 검색 허용 · 1:1 채팅(09:00~18:00)은 파트너센터에서 켜져 있는 것을 확인만 했다(설정 변경 없음).
 - 바꾼 곳: `assets/js/inquiry-widget.js`(플로팅 버튼 · 모바일 하단 바) · `assets/js/mobile-nav.js` · `assets/js/holiday-popup.js` · `index.html`(문의 섹션 · 푸터) · `contact.html` · `store.html` · `store-gorilla-grip.html` · `scripts/build-portfolio.js`(→ 다시 빌드: `portfolio.html` + 상세 57개).
 - 캐시: `inquiry-widget.js` 참조에 처음으로 `?v=20261217` 을 붙였다(그동안 버전 없이 불러와서 재방문자는 옛 주소가 남는다). `mobile-nav.js` · `holiday-popup.js` 도 `?v=20261217`. 대상: about · bmc · bmc/products · contact · facility · index · privacy · store 2개 · `build-portfolio.js` 템플릿.
-- **남은 것(보호 파일 — kevin 확인 전이라 손대지 않음)**: `product-detail.html` 의 "카카오톡 상담" 버튼 1곳은 아직 오픈채팅 주소다. `showroom.html` · `product-detail.html` 은 스크립트 `?v=` 도 그대로라, 예전에 방문한 사람은 이 두 페이지에서 옛 주소(오픈채팅)가 나올 수 있다. 오픈채팅방을 닫기 전에 이 둘부터 바꿀 것.
+- **남은 것(보호 파일 — 같은 날 위 항목에서 처리함)**: `product-detail.html` 의 "카카오톡 상담" 버튼 1곳은 아직 오픈채팅 주소다. `showroom.html` · `product-detail.html` 은 스크립트 `?v=` 도 그대로라, 예전에 방문한 사람은 이 두 페이지에서 옛 주소(오픈채팅)가 나올 수 있다. 오픈채팅방을 닫기 전에 이 둘부터 바꿀 것.
 
 ## 2026-12-16 · 스토어 — 강압 변압기 "필요" → "포함"
 
