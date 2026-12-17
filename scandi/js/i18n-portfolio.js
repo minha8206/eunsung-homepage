@@ -2,8 +2,6 @@
    직접 고치지 말 것. 사례의 영문은 cases.json 의 en 항목, 화면 라벨은 build-portfolio.js 에 있다. */
 (function () {
   var ADD = {
-    "은성 직영 공장에서 가공하고 직접 시공한 현장입니다.": "Fabricated in our own factory and installed by our own team.",
-    "사례를 누르면 사용한 컬러와 시공 범위를 볼 수 있습니다.": "Open a project to see the colour and the scope of work.",
     "공간": "Space",
     "전체": "All",
     "주방": "Kitchen",

@@ -278,7 +278,6 @@ function listPage() {
 <div class="pfx-wrap">
   <div class="pfx-head">
     <h1>갤러리</h1>
-    <p><span>은성 직영 공장에서 가공하고 직접 시공한 현장입니다.</span> <span>사례를 누르면 사용한 컬러와 시공 범위를 볼 수 있습니다.</span></p>
   </div>
   <div class="pfx-filter">
     <div class="pfx-frow"><span class="pfx-flab" id="pfxSpaceLab">공간</span><div class="pfx-opts" role="group" aria-labelledby="pfxSpaceLab">${tabs}</div></div>
@@ -430,8 +429,6 @@ ${related(c).map((x) => card(x, 9, false)).join('\n')}
 function i18nFile() {
   const d = {};
   const put = (ko, en) => { if (ko && en && d[ko] === undefined) d[ko] = en; };
-  put('은성 직영 공장에서 가공하고 직접 시공한 현장입니다.', 'Fabricated in our own factory and installed by our own team.');
-  put('사례를 누르면 사용한 컬러와 시공 범위를 볼 수 있습니다.', 'Open a project to see the colour and the scope of work.');
   put('공간', 'Space'); put('전체', 'All');
   SPACES.forEach((s) => put(s.ko, s.en));
   TONES.forEach((t) => put(t.ko, t.en));
