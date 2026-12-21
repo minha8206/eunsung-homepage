@@ -138,6 +138,10 @@ body.nav-open .nav-mobile-panel{display:flex}
 .ct-info-sub{font:400 13px/1.8 var(--ct-sans);color:rgba(14,36,64,.55);margin-top:8px}
 .ct-hours{display:flex;justify-content:space-between;gap:18px;font:400 13.5px/1.9 var(--ct-sans);color:rgba(14,36,64,.72)}
 .ct-hours span:last-child{color:rgba(14,36,64,.5);white-space:nowrap}
+.ct-qr-row{display:flex;align-items:center;gap:22px;margin-top:14px}
+.ct-qr-row img{flex:none;display:block;width:104px;height:104px;border:1px solid rgba(14,36,64,.12)}
+.ct-qr-row .ct-info-value{margin-top:0}
+@media (max-width:1024px){.ct-qr{display:none}}
 
 /* 우측 — 폼 */
 /* 배경이 흰색이 되면서 카드가 묻히므로 테두리를 또렷하게 하고 그림자를 두 겹으로 둔다 */
@@ -385,6 +389,14 @@ body.nav-open .nav-mobile-panel{display:flex}
         <div class="ct-info-value"><a href="https://pf.kakao.com/_ZVyxmX/chat" target="_blank" rel="noopener">카카오톡 채널 상담</a></div>
         <div class="ct-info-sub">사진·도면 전송이 편리합니다</div>
       </div>
+      <!-- 휴대폰으로 넘어가는 QR(명함 QR 과 같은 주소 /link). PC 화면에서만 보인다 -->
+      <div class="ct-info-item ct-qr">
+        <div class="ct-info-label">MOBILE</div>
+        <div class="ct-qr-row">
+          <img src="/images/link-qr.svg" alt="은성 채널 안내 QR 코드" width="104" height="104" loading="lazy" decoding="async">
+          <div><div class="ct-info-value">휴대폰으로 이어서 보기</div><div class="ct-info-sub">휴대폰 카메라로 찍으면 카카오톡 상담, 전화, 블로그가 한 화면에 열립니다.</div></div>
+        </div>
+      </div>
       <div class="ct-info-item">
         <div class="ct-info-label">E-MAIL</div>
         <div class="ct-info-value"><a href="mailto:ceramices@naver.com">ceramices@naver.com</a></div>
@@ -477,6 +489,8 @@ body.nav-open .nav-mobile-panel{display:flex}
         <div style="font:700 15px 'Manrope';letter-spacing:.24em;color:#fff">EUNSUNG</div>
       </div>
       <div style="font:400 13px/1.8 'Manrope';color:rgba(255,255,255,.45)">포세린·엔지니어드 스톤·인조대리석·BMC<br>소재 선별부터 가공, 시공까지. 은성이 처음부터 끝까지&nbsp;책임집니다.</div>
+      <!-- 휴대폰으로 넘어가는 QR(명함 QR 과 같은 주소 /link). PC 화면에서만 보인다 -->
+      <div class="ft-qr" style="display:flex;align-items:center;gap:14px;margin-top:24px"><img src="/images/link-qr.svg" alt="은성 채널 안내 QR 코드" width="84" height="84" loading="lazy" decoding="async" style="flex:none;display:block;width:84px;height:84px;border-radius:4px"><div style="font:400 12px/1.6 'Manrope';color:rgba(255,255,255,.45)">휴대폰 카메라로 찍으면<br>은성 채널이 열립니다</div><style>@media (max-width:1024px){.ft-qr{display:none!important}}</style></div>
     </div>
     <div style="display:flex;gap:64px;flex-wrap:wrap">
       <div><div style="font:600 11px 'Manrope';letter-spacing:.18em;color:#c9a24b;margin-bottom:16px">MATERIALS</div><div style="display:flex;flex-direction:column;gap:11px"><a class="ft-link" href="showroom.html?cat=PORCELAIN">포세린</a><a class="ft-link" href="showroom.html?cat=VIATERA">엔지니어드 스톤</a><a class="ft-link" href="showroom.html?cat=HIMACS">인조대리석</a><a class="ft-link" href="bmc.html">BMC</a></div></div>
