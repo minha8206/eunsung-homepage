@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="/favicon.ico" sizes="16x16 32x32 48x48">
+<link rel="icon" type="image/png" sizes="96x96" href="/favicon-96.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/favicon-192.png">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<!--
+  채널 안내 페이지 — 주소 https://esstone.co.kr/link
+  ★ 이 주소는 명함 QR 에 인쇄돼 있다. 폴더 이름(link)과 주소를 바꾸거나 지우면 이미 나간 명함의 QR 이 전부 죽는다.
+  · 링크 넣기: 아래 <ul class="lk-list"> 안에 <li>…</li> 한 덩어리를 복사해 이름 · 설명 · 주소만 바꾼다.
+  · 링크 빼기: 그 <li>…</li> 한 덩어리를 지운다. 순서 바꾸기는 덩어리를 통째로 옮긴다.
+  · 이 페이지는 공통 헤더 · 푸터 · 팝업 · 상담 위젯을 넣지 않는다(명함에서 들어와 바로 고르는 화면).
+-->
+<title>은성 EUNSUNG 채널 안내</title>
+<meta name="description" content="은성 홈페이지, 네이버 블로그, 카카오톡 상담, 전화, 오시는 길을 한곳에 모았습니다.">
+<meta name="robots" content="noindex, follow">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="EUNSUNG 은성">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="은성 EUNSUNG 채널 안내">
+<meta property="og:description" content="홈페이지, 네이버 블로그, 카카오톡 상담, 전화, 오시는 길">
+<meta property="og:url" content="https://esstone.co.kr/link">
+<meta property="og:image" content="https://esstone.co.kr/images/og-cover.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="canonical" href="https://esstone.co.kr/link">
+<!-- 글꼴: 본문은 Pretendard 하나. 로고만 헤더와 같은 Cormorant Garamond(자체 호스팅) + Noto Serif KR("은성" 두 글자만 받는다). -->
+<link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin.woff2">
+<style>
+@font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
+</style>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" media="print" onload="this.media='all'">
+<noscript><link rel="stylesheet" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css"></noscript>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+KR:wght@400&amp;text=%EC%9D%80%EC%84%B1&amp;display=swap" media="print" onload="this.media='all'">
+<style>
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:#1c1c1c;font-family:'Pretendard Variable','Pretendard','Noto Sans KR',system-ui,-apple-system,'Segoe UI','Malgun Gothic',sans-serif;-webkit-font-smoothing:antialiased;word-break:keep-all}
+
+.lk{max-width:480px;min-height:100vh;min-height:100svh;margin:0 auto;padding:44px 24px 40px;display:flex;flex-direction:column}
+
+/* 위: 로고(헤더와 같은 모양) + LX Z:IN 공식대리점 표기(BI 가이드 B Type 원본 그대로 — 색 · 비율 손대지 말 것) */
+.lk-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px}
+.lk-brand{display:flex;align-items:baseline;gap:.5em;margin:0;font-weight:400}
+/* 자간 때문에 마지막 글자 뒤에 생기는 빈칸만큼 당긴다 — 안 그러면 "은성"이 멀리 떨어져 보인다 */
+.lk-en{font:600 1.75rem/1 'Cormorant Garamond',serif;letter-spacing:.15em;margin-right:-.15em}
+.lk-kr{font:400 .85rem/1 'Noto Serif KR',serif;opacity:.55;white-space:nowrap}
+.lk-lx{flex:none}
+.lk-lx img{display:block;height:46px;width:auto}
+.lk-desc{margin:24px 0 0;font-size:15px;line-height:1.6;color:#555;text-wrap:balance}
+
+/* 목록: 위 검은 줄 + 회색 구분선(스토어의 표와 같은 틀). 색은 검정 · 회색뿐. */
+.lk-list{list-style:none;margin:30px 0 0;padding:0;border-top:2px solid #1c1c1c}
+.lk-list li{border-bottom:1px solid #e3e3e3}
+.lk-row{display:flex;align-items:center;justify-content:space-between;gap:16px;margin:0 -12px;padding:19px 12px;color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.lk-row:active{background:#f6f6f6}
+@media (hover:hover){.lk-row:hover{background:#f6f6f6}}
+.lk-row:focus-visible{outline:2px solid #1c1c1c;outline-offset:-2px}
+.lk-name{display:block;font-size:17px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.lk-sub{display:block;margin-top:5px;font-size:14px;line-height:1.45;color:#767676;font-variant-numeric:tabular-nums}
+.lk-row svg{flex:none;width:18px;height:18px;color:#9a9a9a}
+
+.lk-foot{margin:auto 0 0;padding-top:44px;font-size:12.5px;line-height:1.5;color:#8a8a8a}
+
+/* 폰 화면: 로고와 LX 표기가 한 줄에 여유 있게 들어가도록 둘 다 조금 줄인다 */
+@media (max-width:400px){
+  .lk-en{font-size:1.5rem;letter-spacing:.13em;margin-right:-.13em}
+  .lk-kr{font-size:.78rem}
+  .lk-lx img{height:42px}
+}
+@media (max-width:360px){
+  .lk{padding-left:20px;padding-right:20px}
+}
+@media (max-width:340px){
+  .lk-en{font-size:1.3rem;letter-spacing:.11em;margin-right:-.11em}
+  .lk-kr{font-size:.72rem}
+  .lk-lx img{height:36px}
+}
+</style>
+</head>
+<body>
+<main class="lk">
+  <div class="lk-head">
+    <h1 class="lk-brand" aria-label="은성 EUNSUNG"><span class="lk-en">EUNSUNG</span><span class="lk-kr">은성</span></h1>
+    <div class="lk-lx"><img src="/images/lx-zin-official-distributor.svg" alt="LX Z:IN 공식대리점" width="268" height="100" decoding="async"></div>
+  </div>
+  <p class="lk-desc">포세린, 엔지니어드 스톤, 인조대리석, BMC를 가공하고 시공합니다.</p>
+
+  <ul class="lk-list">
+    <li>
+      <a class="lk-row" href="https://esstone.co.kr/">
+        <span><span class="lk-name">홈페이지</span><span class="lk-sub">esstone.co.kr</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+    <li>
+      <a class="lk-row" href="https://blog.naver.com/esstones">
+        <span><span class="lk-name">네이버 블로그</span><span class="lk-sub">blog.naver.com/esstones</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+    <li>
+      <a class="lk-row" href="https://pf.kakao.com/_ZVyxmX/chat">
+        <span><span class="lk-name">카카오톡 상담</span><span class="lk-sub">채널 1:1 채팅</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+    <!-- 인스타그램: 계정을 열면 이 주석을 풀고 "계정아이디" 두 군데만 실제 아이디로 바꾼다.
+    <li>
+      <a class="lk-row" href="https://www.instagram.com/계정아이디/">
+        <span><span class="lk-name">인스타그램</span><span class="lk-sub">@계정아이디</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+    -->
+    <li>
+      <a class="lk-row" href="tel:0315447272">
+        <span><span class="lk-name">전화</span><span class="lk-sub">031-544-7272</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+    <li>
+      <a class="lk-row" href="https://map.naver.com/p/search/%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%AC%EC%B2%9C%EC%8B%9C%20%EA%B0%80%EC%82%B0%EB%A9%B4%20%EC%A0%95%EA%B8%88%EB%A1%9C%20356-39">
+        <span><span class="lk-name">오시는 길</span><span class="lk-sub">경기도 포천시 가산면 정금로 356-39</span></span>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>
+      </a>
+    </li>
+  </ul>
+
+  <p class="lk-foot">(주)은성</p>
+</main>
+</body>
+</html>
