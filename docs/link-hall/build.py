@@ -176,7 +176,7 @@ def cube_obj(x0,x1,y0,y1,z0,z1,m='isl',vbev=0):
     bm=bmesh.new(); bmesh.ops.create_cube(bm,size=1)
     for v in bm.verts: v.co=Vector((x0+(v.co.x+.5)*(x1-x0),y0+(v.co.y+.5)*(y1-y0),z0+(v.co.z+.5)*(z1-z0)))
     if vbev:
-        es=[e for e in bm.edges if abs((e.verts[0].co-e.verts[1].co).z)>.05]; bmesh.ops.bevel(bm,geom=es,offset=vbev,segments=6,affect='EDGES')
+        es=[e for e in bm.edges if abs((e.verts[0].co-e.verts[1].co).z)>.05]; bmesh.ops.bevel(bm,geom=es,offset=vbev,segments=6,profile=.5,affect='EDGES')
     uvlayer(bm); return obj_from_bm('tmp',bm,m)
 def boolean(a,b,op):
     md=a.modifiers.new('b','BOOLEAN'); md.object=b; md.operation=op; md.solver='EXACT'
