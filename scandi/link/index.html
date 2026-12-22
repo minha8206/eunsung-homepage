@@ -33,8 +33,8 @@
 <!-- 글꼴: 본문은 Pretendard 하나. 로고만 헤더와 같은 Cormorant Garamond(자체 호스팅) + Noto Serif KR("은성" 두 글자만 받는다). -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin.woff2">
 <link rel="modulepreload" href="/assets/vendor/three-0.160.0.module.min.js">
-<link rel="modulepreload" href="/link/hall/hall.js?v=20261222">
-<link rel="preload" as="image" href="/link/hall/poster-tall.webp" media="(max-aspect-ratio:1/1)">
+<link rel="modulepreload" href="/link/hall/hall.js?v=20261222b">
+<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261222b" media="(max-aspect-ratio:1/1)">
 <style>
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 </style>
@@ -94,9 +94,16 @@ h1,h2,p,figure{margin:0}
 .cap.hero{top:88px;bottom:auto;opacity:1}
 .cap.hero h1{font-size:clamp(36px,10.4vw,64px);font-weight:600;line-height:1.14;letter-spacing:-.045em}
 .cap.hero p{margin-top:14px}
-.cue{position:absolute;left:var(--gut);bottom:calc(var(--dock) + var(--dockgap) + 20px);display:flex;align-items:center;gap:10px;font-size:14px;font-weight:600;pointer-events:none}
-.cue i{position:relative;display:block;width:1px;height:38px;background:rgba(23,24,26,.25);overflow:hidden}
-.cue i::after{content:"";position:absolute;left:0;top:0;width:1px;height:16px;background:var(--ink);animation:drop 2.2s cubic-bezier(.6,0,.3,1) infinite}
+.cue{position:absolute;left:var(--gut);right:var(--gut);bottom:calc(var(--dock) + var(--dockgap) + 18px);display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
+.cue-t{display:flex;align-items:center;gap:10px;min-height:46px;padding:5px 15px 5px 13px;border-radius:23px;background:rgba(255,255,255,.82);font-size:14px;font-weight:600;line-height:1.3}
+.hand{display:inline-flex;flex:none;align-items:center;gap:7px;height:46px;padding:0 17px 0 13px;border:0;border-radius:23px;background:var(--ink);color:#fff;font:600 14.500px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap;cursor:pointer;pointer-events:auto}
+.hand svg{width:21px;height:21px}
+.pick-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.pick-row .stone-name{margin:0}
+.cap .hand{height:42px;pointer-events:none}
+.cap.on .hand{pointer-events:auto}
+.cue i{position:relative;flex:none;display:block;width:1px;height:26px;background:rgba(23,24,26,.25);overflow:hidden}
+.cue i::after{content:"";position:absolute;left:0;top:0;width:1px;height:12px;background:var(--ink);animation:drop 2.2s cubic-bezier(.6,0,.3,1) infinite}
 @keyframes drop{from{transform:translateY(-16px)}to{transform:translateY(38px)}}
 .tag{position:absolute;left:0;top:0;font-size:12.5px;font-weight:600;line-height:1.3;white-space:nowrap;opacity:0;pointer-events:none;will-change:transform}
 .tag span{display:block;font-weight:400;color:var(--mute);font-variant-numeric:tabular-nums}
@@ -116,25 +123,62 @@ h1,h2,p,figure{margin:0}
   .cap.pick p{font-size:15.5px}
   .chips button{width:40px;height:40px}
   .tag{font-size:14px}
+  .cue{right:auto;gap:26px}
+  .pick-row{gap:34px}
 }
-@media (max-width:374px){.chips{gap:6px}}
+@media (max-width:374px){.chips{gap:6px}.cue{gap:6px}.cue-t{gap:8px;padding:5px 11px 5px 11px;font-size:13px;white-space:nowrap}.hand{padding:0 13px 0 9px;font-size:14px;gap:5px}}
+/* ── 손으로 둘러보기 */
+.ex{position:absolute;left:12px;right:12px;bottom:var(--dockgap);z-index:32;padding:8px 8px 14px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(40,36,30,.18);transition:opacity .35s,transform .45s cubic-bezier(.2,.7,.2,1)}
+.ex[hidden]{display:none}
+.ex.off{opacity:0;transform:translateY(24px)}
+.ex-views{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--stone)}
+.ex-views button{height:44px;padding:0;border:0;border-radius:11px;background:none;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.ex-views button[aria-pressed="true"]{background:var(--ink);color:#fff}
+.ex-row{display:flex;align-items:center;justify-content:space-between;gap:10px;height:40px;padding:0 6px;margin-top:4px}
+.ex-row .stone-name{margin:0;font-size:15px}
+.ex-ask{padding:8px 0 8px 10px;font-size:14px;font-weight:600;white-space:nowrap;text-underline-offset:4px}
+.ex .chips{justify-content:space-between;gap:0;margin:2px 0 0;padding:0 8px}
+.ex .chips button{pointer-events:auto}
+.ex-close{position:absolute;top:70px;right:var(--gut);z-index:32;display:inline-flex;align-items:center;gap:6px;height:44px;padding:0 13px 0 17px;border:0;border-radius:22px;background:rgba(255,255,255,.96);box-shadow:0 4px 18px rgba(40,36,30,.16);color:var(--ink);font:600 15px/1 var(--sans);cursor:pointer}
+.ex-close[hidden]{display:none}
+.ex-close svg{width:18px;height:18px}
+.ex-hint{position:absolute;left:50%;top:var(--hintY,60%);z-index:31;transform:translate(-50%,-50%);padding:13px 20px;border-radius:16px;background:rgba(23,24,26,.86);color:#fff;text-align:center;font-size:14px;line-height:1.5;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .4s}
+.ex-hint b{display:block;font-size:16px;font-weight:600;letter-spacing:-.02em}
+.ex-hint.on{opacity:1}
+.exploring #gl{touch-action:none;cursor:grab}
+.exploring #gl.grab{cursor:grabbing}
+.exploring .cap,.exploring .cue,.exploring .tag{visibility:hidden}
+.exploring .dock{visibility:hidden}
+.exploring .top{touch-action:none}
+#gl.turn{cursor:grab}
 @media (max-height:640px) and (max-width:899px){.cap.hero{top:74px}.cap.hero h1{font-size:32px}}
 .no-gl .story{height:auto}
 .no-gl .stage{position:static;height:auto;padding-bottom:30px}
 .no-gl .poster{position:static;height:78vh;height:78svh}
-.no-gl #gl,.no-gl .cue,.no-gl .chips,.no-gl .stone-name,.no-gl .only3d{display:none}
+.no-gl #gl,.no-gl .cue,.no-gl .chips,.no-gl .stone-name,.no-gl .only3d,.no-gl .hand{display:none}
 .no-gl .cap:not(.hero){position:static;opacity:1;padding:26px var(--gut) 0;max-width:none;transform:none!important}
 </style>
 <section class="story" id="story">
   <div class="stage" id="stage">
-    <canvas id="gl" aria-label="대리석 벽과 아일랜드가 있는 큰 석재 홀의 3D 화면. 화면을 내리면 안으로 들어갑니다."></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp"><img class="poster" id="poster" src="/link/hall/poster-tall.webp" alt="" decoding="async" fetchpriority="high"></picture>
+    <canvas id="gl" aria-label="대리석 벽과 아일랜드가 있는 큰 석재 홀의 3D 화면. 화면을 내리면 안으로 들어가고, 손으로 둘러보기를 누르면 아일랜드를 돌려 볼 수 있습니다."></canvas>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261222b"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261222b" alt="" decoding="async" fetchpriority="high"></picture>
     <div id="tags" aria-hidden="true"></div>
     <div class="cap hero on"><h1>표면이<br>공간을 결정합니다</h1><p>소재 선별부터 가공, 시공까지 은성이 책임집니다.</p></div>
-    <div class="cue" id="cue"><i aria-hidden="true"></i>내리면 안으로 들어갑니다</div>
+    <div class="cue" id="cue"><span class="cue-t"><i aria-hidden="true"></i>내리면 안으로 들어갑니다</span><button type="button" class="hand" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3M12.2 10.500V9.300a1.6 1.6 0 0 1 3.2 0v1.900M15.4 11.200v-.6a1.6 1.6 0 0 1 3.2 0v4.200c0 3.4-2.3 5.7-5.6 5.7-2.7 0-4.1-1-5.4-3.100l-2.2-3.700a1.5 1.5 0 0 1 2.5-1.600L9 14.3"/><path d="M4.5 6.500L2.5 8.500l2 2M2.7 8.500h3"/></svg>손으로 둘러보기</button></div>
     <div class="cap"><h2>3200 × 1600mm,<br>큰 슬랩 한 장에서 시작합니다</h2><p>LX하우시스 포세린 원장, 두께 12T입니다.</p></div>
     <div class="cap"><h2>상판에서 옆면까지<br>한 소재로 감쌉니다</h2><p>싱크볼 자리와 모서리까지 직영공장에서 직접 가공합니다.</p></div>
-    <div class="cap pick"><h2>현장 설치까지 은성이 합니다</h2><p class="only3d">색상을 누르면 아일랜드가 바뀝니다.</p><div class="chips" id="chips"></div><div class="stone-name" id="stoneName">다이아몬드 블랙<span>CM104</span></div></div>
+    <div class="cap pick"><h2>현장 설치까지 은성이 합니다</h2><p class="only3d">좌우로 밀면 돌아가고, 색상을 누르면 바뀝니다.</p><div class="chips" id="chips"></div><div class="pick-row"><div class="stone-name" id="stoneName">다이아몬드 블랙<span>CM104</span></div><button type="button" class="hand only3d" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3M12.2 10.500V9.300a1.6 1.6 0 0 1 3.2 0v1.900M15.4 11.200v-.6a1.6 1.6 0 0 1 3.2 0v4.200c0 3.4-2.3 5.7-5.6 5.7-2.7 0-4.1-1-5.4-3.100l-2.2-3.700a1.5 1.5 0 0 1 2.5-1.600L9 14.3"/><path d="M4.5 6.500L2.5 8.500l2 2M2.7 8.500h3"/></svg>손으로 둘러보기</button></div></div>
+
+    <!-- 손으로 둘러보기: 열리면 아래 채널 줄 자리에 이 조작판이 온다 -->
+    <button type="button" class="ex-close" id="exClose" hidden>닫기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <div class="ex-hint" id="exHint" aria-hidden="true"><b></b><span></span></div>
+    <div class="ex" id="ex" role="group" aria-label="아일랜드 둘러보기" hidden>
+      <div class="ex-views" id="exViews">
+        <button type="button" data-view="all" aria-pressed="true">전체</button><button type="button" data-view="top" aria-pressed="false">상판</button><button type="button" data-view="sink" aria-pressed="false">싱크볼</button><button type="button" data-view="hob" aria-pressed="false">쿡탑</button><button type="button" data-view="back" aria-pressed="false">뒤쪽</button>
+      </div>
+      <div class="ex-row"><div class="stone-name" id="exName" aria-live="polite">다이아몬드 블랙<span>CM104</span></div><a class="ex-ask" href="https://pf.kakao.com/_ZVyxmX/chat">카톡 상담</a></div>
+      <div class="chips" id="exChips"></div>
+    </div>
   </div>
 </section>
 
@@ -212,6 +256,23 @@ h1,h2,p,figure{margin:0}
 .dock-item svg{width:21px;height:21px}
 .dock-item.main{background:var(--ink);color:#fff}
 @media (min-width:900px){.dock{left:auto;right:28px;bottom:28px;width:400px}}
+@media (min-width:900px) and (min-height:501px){
+  .ex{left:50%;right:auto;bottom:28px;width:520px;margin-left:-260px;padding:10px 10px 16px}
+  .ex-close{top:92px;height:48px}
+}
+/* 폰을 가로로 눕혔을 때: 조작판을 한 줄로 줄여 아일랜드를 가리지 않는다 */
+@media (max-height:500px) and (orientation:landscape){
+  .ex{display:grid;grid-template-columns:minmax(300px,1.15fr) minmax(250px,1fr);align-items:center;gap:0 14px;left:12px;right:12px;bottom:10px;width:auto;margin:0;padding:6px}
+  .ex[hidden]{display:none}
+  .ex-views button{height:40px;font-size:14px}
+  .ex-row{display:none}
+  .ex .chips{margin:0;padding:0 6px 0 0}
+  .ex-close{top:62px;height:40px}
+  .cap.pick h2{font-size:22px}
+  .cap.pick p{font-size:13px}
+  .cap.pick .chips{gap:5px}
+  .pick-row{justify-content:flex-start;gap:16px}
+}
 </style>
 <nav class="dock" aria-label="은성 채널">
   <a class="dock-item" href="https://esstone.co.kr/">
@@ -256,31 +317,87 @@ function placeTags(t) {
     el.style.opacity = fits ? on.toFixed(2) : 0; el.style.transform = 'translate3d(' + l.x.toFixed(1) + 'px,' + (l.top - 44).toFixed(1) + 'px,0)'; });
 }
 
-// 색상 고르기
-const chipsEl = document.getElementById('chips'), nameEl = document.getElementById('stoneName');
-CHIPS.forEach((code) => { const b = document.createElement('button'); b.type = 'button'; b.style.backgroundImage = 'url(/link/hall/s/' + code + '.webp)'; b.setAttribute('aria-label', NAMES[code] + ' ' + code); b.setAttribute('aria-pressed', String(code === 'CM104'));
-  b.addEventListener('click', () => { if (!hall || b.getAttribute('aria-pressed') === 'true') return; hall.setStone(code); [...chipsEl.children].forEach((x) => x.setAttribute('aria-pressed', String(x === b))); nameEl.firstChild.nodeValue = NAMES[code]; nameEl.lastChild.textContent = code; }); chipsEl.appendChild(b); });
+// 색상 고르기: 마지막 단계와 둘러보기 조작판, 두 곳이 함께 바뀐다
+const chipBoxes = [document.getElementById('chips'), document.getElementById('exChips')], nameEls = [document.getElementById('stoneName'), document.getElementById('exName')];
+let stoneNow = 'CM104';
+function pickStone(code) { if (!hall || code === stoneNow) return; stoneNow = code; hall.setStone(code); chipBoxes.forEach((b) => [...b.children].forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.code === code)))); nameEls.forEach((n) => { n.firstChild.nodeValue = NAMES[code]; n.lastChild.textContent = code; }); }
+chipBoxes.forEach((box) => CHIPS.forEach((code) => { const b = document.createElement('button'); b.type = 'button'; b.dataset.code = code; b.style.backgroundImage = 'url(/link/hall/s/' + code + '.webp)'; b.setAttribute('aria-label', NAMES[code] + ' ' + code); b.setAttribute('aria-pressed', String(code === stoneNow)); b.addEventListener('click', () => pickStone(code)); box.appendChild(b); }));
 
 addEventListener('scroll', readScroll, { passive: true });
 showCaps(0); readScroll();
 
+// ───────── 손으로 둘러보기
+// 스크롤 중: 좌우로 밀면 둘러보고(마지막 단계에서는 아일랜드가 돈다), 위아래로 밀면 그대로 화면이 내려간다.
+// '손으로 둘러보기'를 누르면: 화면이 멈추고 한 손가락으로 돌리기, 두 손가락으로 확대, 아일랜드를 누르면 그 자리로 간다.
+const root = document.body, ex = document.getElementById('ex'), exClose = document.getElementById('exClose'), exHint = document.getElementById('exHint'), exViews = document.getElementById('exViews');
+const coarse = matchMedia('(pointer:coarse)').matches; let opener = null, hintT = 0, pushed = false, openT = 0;
+const isOpen = () => root.classList.contains('exploring');
+function markView(v) { [...exViews.children].forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === v))); }
+function pads() { const H = stage.clientHeight, b = ex.hidden ? 0 : H - ex.offsetTop + 6, t = innerWidth >= 900 ? 84 : 64; hall.pads(t, b); exHint.style.setProperty('--hintY', Math.round(H - b - 44) + 'px'); }
+function hint(on) { clearTimeout(hintT); exHint.classList.toggle('on', on); if (on) hintT = setTimeout(() => exHint.classList.remove('on'), 5200); }
+function openHand(view, from) {
+  if (!hall || isOpen()) return; opener = from || null;
+  const top = story.offsetTop, max = top + story.offsetHeight - stage.clientHeight; if (scrollY < top || scrollY > max) scrollTo(0, clamp(scrollY, top, max));     // 무대가 화면에 꽉 차게
+  openT = (scrollY - top) / (SEG * stage.clientHeight); root.classList.add('exploring'); ex.hidden = exClose.hidden = false; ex.classList.add('off'); pads(); requestAnimationFrame(() => ex.classList.remove('off'));
+  hall.look(0, 0); hall.enter(view || 'all'); markView(view || 'all'); setTimeout(() => isOpen() && hint(true), reduceMotion ? 0 : 900);
+  try { history.pushState({ hand: 1 }, ''); pushed = true; } catch (err) { pushed = false; }                    // 폰의 뒤로 가기로도 닫힌다
+  exViews.querySelector('[aria-pressed="true"]').focus({ preventScroll: true });
+}
+function closeHand(fromPop) {
+  if (!isOpen()) return; root.classList.remove('exploring'); ex.hidden = exClose.hidden = true; hint(false); hall.leave(); if (!fromPop && pushed) history.back(); pushed = false; if (opener) opener.focus({ preventScroll: true });
+}
+function setupHand() {
+  document.querySelectorAll('[data-open]').forEach((b) => b.addEventListener('click', () => openHand('all', b)));
+  exClose.addEventListener('click', () => closeHand()); addEventListener('popstate', () => closeHand(true)); if (history.state && history.state.hand) history.back();   // 둘러보는 중에 카톡으로 나갔다 돌아온 경우
+  addEventListener('scroll', () => { if (isOpen() && (scrollY < story.offsetTop - 2 || scrollY > story.offsetTop + story.offsetHeight - stage.clientHeight + 2)) closeHand(); }, { passive: true });   // 스크롤 막대로 벗어나면 닫는다
+  addEventListener('resize', () => { if (!isOpen()) return; const top = story.offsetTop; scrollTo(0, clamp(top + openT * SEG * stage.clientHeight, top, top + story.offsetHeight - stage.clientHeight)); pads(); });
+  exHint.firstChild.textContent = coarse ? '밀어서 돌려 보세요' : '끌어서 돌려 보세요'; exHint.lastChild.textContent = coarse ? '두 손가락으로 벌리면 가까이 보입니다' : '휠을 굴리면 가까이 보입니다';
+  exViews.addEventListener('click', (e) => { const v = e.target.dataset.view; if (!v) return; hall.view(v); markView(v); hint(false); });
+
+  // 손가락(또는 마우스) 하나하나를 따라간다
+  const pts = new Map(); let pinch = 0, moved = 0, t0 = 0, vx = 0, vy = 0, tl = 0;
+  const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
+  canvas.addEventListener('pointerdown', (e) => { if (e.button > 0) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { canvas.setPointerCapture(e.pointerId); } catch (err) { /* 이미 끝난 터치 */ } if (pts.size === 1) { moved = 0; t0 = tl = performance.now(); vx = vy = 0; } if (pts.size === 2) { pinch = gap(); moved = 99; } canvas.classList.add('grab'); });
+  canvas.addEventListener('pointermove', (e) => {
+    const p = pts.get(e.pointerId);
+    if (!p) { if (e.pointerType === 'mouse' && !isOpen()) { hall.look((e.clientX / innerWidth - .5) * 2, -(e.clientY / innerHeight - .5) * 2); canvas.classList.toggle('turn', hall.stage > 2.55); } return; }
+    const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY; moved += Math.abs(dx) + Math.abs(dy); if (moved > 8) hint(false);
+    if (pts.size >= 2) { const g = gap(); if (isOpen() && pinch > 10) hall.zoom(pinch / Math.max(g, 10)); pinch = g; return; }
+    const now = performance.now(), dt = Math.max(8, now - tl) / 1000; tl = now; vx = vx * .6 + dx / dt * .4; vy = vy * .6 + dy / dt * .4; if (moved > 3) hall.drag(dx, isOpen() ? dy : 0);
+  });
+  const up = (e) => {
+    if (!pts.delete(e.pointerId)) return; if (pts.size) { pinch = 0; tl = performance.now(); vx = vy = 0; return; } canvas.classList.remove('grab');
+    const now = performance.now(); if (now - tl > 90) vx = vy = 0; hall.release(vx, vy);
+    if (e.type === 'pointerup' && moved < 9 && now - t0 < 450) { const r = canvas.getBoundingClientRect(), hit = hall.pick(e.clientX - r.left, e.clientY - r.top); if (hit && (isOpen() || hall.stage > 2.55)) { if (!isOpen()) openHand(hit[0]); hall.view(hit[0], hit[1]); markView(hit[0]); hint(false); } }
+  };
+  canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
+  canvas.addEventListener('dblclick', () => { if (isOpen()) hall.zoom(.7); });
+
+  // 둘러보는 동안에는 페이지가 움직이지 않게
+  addEventListener('wheel', (e) => { if (!isOpen()) return; e.preventDefault(); hint(false); hall.zoom(Math.exp(clamp(e.deltaY * (e.deltaMode ? 24 : 1), -240, 240) * (e.ctrlKey ? .008 : .0014))); }, { passive: false });
+  addEventListener('touchmove', (e) => { if (isOpen() && e.cancelable) e.preventDefault(); }, { passive: false }); addEventListener('gesturestart', (e) => { if (isOpen()) e.preventDefault(); });
+  addEventListener('keydown', (e) => {
+    if (!isOpen()) return; const k = e.key, s = 46;
+    if (k === 'Escape') { e.preventDefault(); closeHand(); return; }
+    const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[k]; if (d) { e.preventDefault(); hint(false); hall.drag(d[0], d[1]); hall.release(); return; }
+    if (k === '+' || k === '=') hall.zoom(.85); else if (k === '-') hall.zoom(1.18); else if (k === 'PageDown' || k === 'PageUp' || k === 'Home' || k === 'End' || (k === ' ' && e.target.tagName !== 'BUTTON')) e.preventDefault();
+    if (k === 'Tab') { const f = [...ex.querySelectorAll('button,a'), exClose], i = f.indexOf(document.activeElement), n = (i + (e.shiftKey ? -1 : 1) + f.length) % f.length; e.preventDefault(); f[n].focus({ preventScroll: true }); }
+  });
+  // 안드로이드: 폰을 기울이면 시선이 살짝 따라 움직인다(아이폰은 허용 창을 띄워야 해서 쓰지 않는다)
+  if (coarse && !reduceMotion && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') { let g0 = null, b0 = null; addEventListener('deviceorientation', (e) => { if (e.gamma === null || pts.size || isOpen()) return; if (g0 === null) { g0 = e.gamma; b0 = e.beta; } g0 += (e.gamma - g0) * .01; b0 += (e.beta - b0) * .01; hall.look(clamp((e.gamma - g0) / 16, -1.3, 1.3), clamp((b0 - e.beta) / 18, -1, 1)); }); }
+}
+
 function noGL() { document.body.classList.add('no-gl'); caps.forEach((el) => el.removeAttribute('style')); topBar.classList.toggle('solid', scrollY > 300); }
 try {
-  const { createHall } = await import('/link/hall/hall.js?v=20261222');
+  const { createHall } = await import('/link/hall/hall.js?v=20261222b');
   hall = await createHall({ canvas, reduceMotion });
   hall.onFrame = (t) => { showCaps(t); placeTags(t); };
   hall.jump(goal); hall.start(); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('live')));
   addEventListener('resize', () => { hall.resize(); readScroll(); });
   new IntersectionObserver((e) => hall.setVisible(e[0].isIntersecting)).observe(stage);
-  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); stage.classList.remove('live'); });
+  canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); closeHand(); stage.classList.remove('live'); });
 
-  // 둘러보기: 마우스는 움직이는 대로, 손가락은 좌우로 밀면, 안드로이드는 폰을 기울여도 시선이 따라 움직인다
-  if (matchMedia('(pointer:fine)').matches) addEventListener('pointermove', (e) => hall.look((e.clientX / innerWidth - .5) * 2, -(e.clientY / innerHeight - .5) * 2), { passive: true });
-  else {
-    let x0 = null, lx = 0; const move = (e) => { if (x0 === null) return; lx = clamp((x0 - e.clientX) / (innerWidth * .38), -1.7, 1.7); hall.look(lx, 0); }, end = () => { x0 = null; hall.look(0, 0); };
-    canvas.addEventListener('pointerdown', (e) => { x0 = e.clientX; }); canvas.addEventListener('pointermove', move, { passive: true }); canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
-    if (!reduceMotion && window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission !== 'function') { let g0 = null, b0 = null; addEventListener('deviceorientation', (e) => { if (e.gamma === null || x0 !== null) return; if (g0 === null) { g0 = e.gamma; b0 = e.beta; } g0 += (e.gamma - g0) * .01; b0 += (e.beta - b0) * .01; hall.look(clamp((e.gamma - g0) / 16, -1.3, 1.3), clamp((b0 - e.beta) / 18, -1, 1)); }); }
-  }
+  setupHand();
 } catch (err) { console.warn('3D', err); noGL(); }
 
 // 시공 사진: 사진이 창틀보다 넓어서, 넘길 때 창밖 풍경처럼 안에서 천천히 밀린다

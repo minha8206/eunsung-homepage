@@ -9,7 +9,7 @@ def write(path,meta,bufs):
     j=json.dumps(meta,separators=(',',':')).encode(); j+=b' '*((-(len(j)+4))%4)
     open(path,'wb').write(struct.pack('<I',len(j))+j+b''.join(parts)); print(path,os.path.getsize(path)//1024,'KB')
 s=np.load(D+'/static.npz'); nv=len(s['p']); assert nv<65536
-P=s['p'].copy(); w=(abs(P[:,1]-1.179)<.0006); P[w,1]=1.1805   # 아일랜드 상판과 옆면 사이 틈을 닫는다
+P=s['p']
 q=lambda a:np.clip(np.round(a*127),-127,127).astype(np.int8)
 nn=np.zeros((nv,4),np.int8); nn[:,:3]=q(s['n'])
 write(OUT+'space.bin',{'g':json.loads(str(s['groups']))},{'p':P.astype(np.float32),'n':nn,'u':s['u0'].astype(np.float32),'l':np.clip(np.round(s['u1']*65535),0,65535).astype(np.uint16),'i':s['idx'].astype(np.uint16)})

@@ -17,9 +17,6 @@ def hid(f):
     n=f.normal; c=f.calc_center_median(); m=nm[f.material_index]
     if m=='WM105' and n.y>.9 and 12.5<c.y<12.6: return True
     if m=='plaster' and n.y<-.9 and abs(c.y-12.568)<.01 and abs(c.x)<3.3: return True
-    if m=='isl' and n.y>.9 and abs(c.y-9.19)<.005: return True
-    if m=='isl' and abs(n.x)>.9 and abs(abs(c.x)-1.56)<.005: return True
-    if m=='isl' and n.z>.9 and c.z<B.IZ-.03: return True
     if n.z<-.9 and c.z<.07: return True
     return False
 k=[f for f in bm.faces if hid(f)]; print('hidden',len(k)); bmesh.ops.delete(bm,geom=k,context='FACES'); bm.to_mesh(me); bm.free()
@@ -44,11 +41,13 @@ for f0 in bm.faces:
                 if all((a[v]-b[v]).length<1e-6 for v in a if v in b): seen.add(g.index); st.append(g)
     A=sum(f.calc_area() for f in isl) or 1e-9; c=sum((f.calc_center_median()*f.calc_area() for f in isl),start=B.Vector((0,0,0)))/A
     mn=names[isl[0].material_index]; k=1.0
-    if c.y<-4.5: k=.35
+    if c.y<-4.5: k=.5
     if mn=='ground': k=.06
     if c.z>10.5: k=.4
-    if mn in('isl','ceramic','soil'): k=1.9
-    if mn in('bronze','steel','glow'): k=1.3
+    if mn in('ceramic','soil'): k=1.5
+    if mn=='isl': k=2.6 if (c.z>B.IZ-.01 or abs(c.y-B.IY0)<.01 or abs(abs(c.x)-B.IX)<.01) else .6
+    if mn in('bronze','glow','lamp','mark'): k=.8
+    if mn in('oak','glass','steel'): k=1.7
     if mn=='floor' and c.y>-4: k=1.35
     if c.z>9.9 and c.y>-4.5: k=min(k,.8)
     uv=[l[L].uv for f in isl for l in f.loops]; m=sum(uv,start=B.Vector((0,0)))/len(uv)

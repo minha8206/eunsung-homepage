@@ -4,7 +4,7 @@
 // 원본 모델과 계산 스크립트는 저장소 docs/link-hall/ 에 있다. 단위 m, x 오른쪽 · y 위 · z 앞(카메라 쪽).
 import * as THREE from '/assets/vendor/three-0.160.0.module.min.js';
 
-const DIR = new URL('./', import.meta.url).href;
+const DIR = new URL('./', import.meta.url).href; const VER = new URL(import.meta.url).search;   // hall.js?v= 숫자를 그대로 물려받아, 고친 뒤 옛 데이터가 섞이지 않게
 const { clamp, lerp, smoothstep, degToRad } = THREE.MathUtils;
 const ease = (x) => x * x * x * (x * (x * 6 - 15) + 10);
 const sat = (x) => clamp(x, 0, 1);
@@ -12,8 +12,9 @@ const sat = (x) => clamp(x, 0, 1);
 const GLSL_COMMON = /* glsl */`
 precision highp float; precision highp sampler2DShadow;
 uniform vec3 uSunDir, uSunE; uniform mat4 uSunM; uniform sampler2DShadow uShadow; uniform sampler2D uGobo; uniform vec4 uGoboP; uniform vec3 uGoboA, uGoboB;
-uniform float uTime, uLinear, uSteps, uExposure, uSky, uBounce, uWind; uniform vec2 uRes;
+uniform float uTime, uLinear, uSteps, uExposure, uSky, uBounce, uWind, uFocus, uLamp, uLift, uStoneK; uniform vec2 uRes;
 const float PI = 3.14159265;
+float sat01(float x){ return clamp(x, 0., 1.); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
 float sh1(vec3 p){ vec3 c = (uSunM * vec4(p, 1.)).xyz * .5 + .5; if (any(greaterThan(abs(c - .5), vec3(.4995)))) return 0.; return texture(uShadow, vec3(c.xy, c.z)); }
 float shadow(vec3 p, float rot){
@@ -52,13 +53,21 @@ vec3 air(vec3 c, vec3 p){
 }`;
 
 const VERT_STATIC = /* glsl */`
-in vec2 lm; out vec3 vP, vN; out vec2 vU, vL; out vec4 vR; uniform mat4 uMirror;
-void main(){ vP = position; vN = normal; vU = uv; vL = lm; vR = uMirror * vec4(position, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(position, 1.); }`;
+in vec2 lm; out vec3 vP, vN; out vec2 vU, vL; out vec4 vR; uniform mat4 uMirror; uniform float uLift, uLiftK;
+void main(){ vP = position + vec3(0., uLift * uLiftK, 0.); vN = normal; vU = uv; vL = lm; vR = uMirror * vec4(vP, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 
 const FRAG_STATIC = GLSL_COMMON + /* glsl */`
 in vec3 vP, vN; in vec2 vU, vL; in vec4 vR; out vec4 o;
 uniform sampler2D uSkyMap, uSunMap, uAlb, uAlb2, uNoise, uPlanar; uniform samplerCube uEnv; uniform vec3 uTint, uTint2, uBoxMin, uBoxMax, uEnvPos;
-uniform float uHasTex, uRough, uF0, uJoint, uMirrorY, uMirrorW, uMetal, uEmit, uMixT, uDetail, uBump, uEnvOn, uIsland;
+uniform float uLiftK, uHasTex, uRough, uF0, uJoint, uMirrorY, uMirrorW, uMetal, uEmit, uMixT, uDetail, uBump, uEnvOn, uIsland, uStage, uMirB;
+const vec3 LA = vec3(-1.23, 2.352, -9.15), LB = vec3(1.23, 2.352, -9.15); const vec3 LC = vec3(1., .86, .68);
+// 아일랜드 위 긴 조명이 상판에 떨어뜨리는 빛(점 다섯 개로 나눠 더한다). 상판 아래 바닥은 상판에 가려진다
+float lampD(vec3 p, vec3 N){ float s = 0.; for (int i = 0; i < 5; i++){ vec3 q = mix(LA, LB, (float(i) + .5) / 5.); q.y += uLift; vec3 l = q - p; float d2 = dot(l, l); l /= sqrt(d2); float b = 1.;
+    if (p.y < 1.2){ float t = (1.22 - p.y) / max(q.y - p.y, .01); vec2 c = abs(mix(p.xz, q.xz, t) - vec2(0., -9.15)) - vec2(1.6, .6); b = smoothstep(-.10, .14, max(c.x, c.y)); }
+    s += max(dot(N, l), 0.) * max(l.y, 0.) / d2 * b; } return s / 5.; }
+// 같은 조명이 윤기 있는 면에 비치는 긴 빛줄
+float lampS(vec3 p, vec3 N, vec3 V, float a){ vec3 R = reflect(-V, N), l0 = LA + vec3(0., uLift, 0.) - p, l1 = LB + vec3(0., uLift, 0.) - p, ld = l1 - l0; float rl = dot(R, ld), t = clamp((dot(R, l0) * rl - dot(l0, ld)) / max(dot(ld, ld) - rl * rl, 1e-4), 0., 1.); vec3 L = l0 + ld * t; float d = length(L); L /= d; if (dot(N, L) <= 0. || L.y <= 0.) return 0.;
+  vec3 H = normalize(L + V); float nh = sat01(dot(N, H)), a2 = min(a + .012 / d, 1.); float k = nh * nh * (a2 * a2 - 1.) + 1.; return a * a / (PI * k * k) / max(d * d, .3) * dot(N, L); }
 vec3 L2(sampler2D t){ return pow(texture(t, vL).rgb, vec3(2.2)) * 6.; }
 void main(){
   vec3 V = cameraPosition - vP; float dist = length(V); V /= dist; vec3 N = normalize(vN); if (dot(N, V) < 0. && uLinear < .5) N = -N;
@@ -80,22 +89,23 @@ void main(){
   vec3 sky = L2(uSkyMap) * uSky, bnc = L2(uSunMap) * uBounce, irr = sky + bnc;
   float ndl = max(dot(N, -uSunDir), 0.), S = 0.;
   if (ndl > 0. ) S = shadow(vP + N * .016, uLinear > .5 ? 0. : ign(gl_FragCoord.xy)) * gobo(vP);
-  vec3 dir = uSunE * S; vec3 dif = alb * (irr + dir * ndl) * (1. - uMetal);
+  vec3 dir = uSunE * S, lamp = LC * uLamp * lampD(vP, N); if (uLiftK > .5) lamp = vec3(0.); if (uIsland > .5) { irr *= mix(1., .55 + .45 * uStoneK, uFocus); dir *= mix(.75 + .25 * uStoneK, uStoneK, uFocus); lamp *= uStoneK; } vec3 dif = alb * (irr + dir * ndl + lamp) * (1. - uMetal);
   // 반사
   float nv = max(dot(Ns, V), 1e-3); vec3 F0 = mix(vec3(uF0), alb, uMetal), F = F0 + (max(vec3(1. - uRough), F0) - F0) * pow(sat1(1. - nv), 5.); vec3 spec = vec3(0.);
   if (uEnvOn > .5){
     vec3 R = reflect(-V, Ns); R += vec3(1e-5); vec3 a = (uBoxMax - vP) / R, b = (uBoxMin - vP) / R, m = max(a, b); float t = min(min(m.x, m.y), m.z); vec3 Rb = vP + R * t - uEnvPos;
     vec3 e = textureLod(uEnv, Rb, uRough * 7.).rgb; float occ = sat1(dot(irr, vec3(.33)) * 1.6);
     if (uMirrorW > 0. && uLinear < .5 && abs(vP.y - uMirrorY) < .012 && N.y > .9){
-      vec2 q = vR.xy / vR.w + Ns.xz * .05; vec3 z = vec3(0.); float ws = 0., jj = ign(gl_FragCoord.xy + 17.);
-      for (int i = 0; i < 6; i++){ float f = (float(i) + jj) / 6. - .5, w = exp(-f * f * 5.); z += textureLod(uPlanar, q + vec2(f * .006, f * .055), 2.1 + abs(f) * 2.2).rgb * w; ws += w; }
-      e = mix(e, z / ws, uMirrorW); occ = mix(occ, 1., uMirrorW); F = min(F * (1. + 1.1 * uMirrorW), vec3(.6)); dif *= 1. - .22 * uMirrorW;
+      vec2 q = vR.xy / vR.w + Ns.xz * .05; float sp = uMirB > 1.9 ? 1. : .35; vec3 z = vec3(0.); float ws = 0., jj = ign(gl_FragCoord.xy + 17.);
+      for (int i = 0; i < 6; i++){ float f = (float(i) + jj) / 6. - .5, w = exp(-f * f * 5.); z += textureLod(uPlanar, q + vec2(f * .006, f * .055) * sp, uMirB + abs(f) * 2.2 * sp).rgb * w; ws += w; }
+      e = mix(e, z / ws, uMirrorW); occ = mix(occ, 1., uMirrorW); if (uIsland > .5) F *= .55; else if (uMirB > 1.9) { F = min(F * (1. + 1.1 * uMirrorW), vec3(.6)); dif *= 1. - .22 * uMirrorW; }   // 상판은 무광에 가깝게(번쩍이면 유광으로 오해한다)
     }
     spec += e * F * occ;
     vec3 H = normalize(V - uSunDir); float al = uRough * uRough + .01, nh = max(dot(Ns, H), 0.), dd = nh * nh * (al * al - 1.) + 1.; float D = al * al / (PI * dd * dd);
     spec += dir * PI * ndl * D * .25 / max(nv * ndl + .08, .08) * (F0 + (1. - F0) * pow(sat1(1. - dot(V, H)), 5.)) * .6;
   }
-  vec3 c = dif + spec + max(uEmit, 0.) * vec3(1., .86, .68); if (uEmit < 0.) c = vec3(6., 5.6, 4.9) * (.96 + n1.b * .2); o = finish(air(c, vP));
+  if (uLamp > 0. && uLiftK < .5 && uLinear < .5) spec += LC * uLamp * lampS(vP, Ns, V, uRough * uRough + .012) * F * .55;
+  vec3 c = dif + spec + max(uEmit, 0.) * vec3(1., .86, .68); if (uEmit < 0.) c = vec3(6., 5.6, 4.9) * (.96 + n1.b * .2); o = finish(air(c, vP) * (1. - .26 * uFocus * uStage));
 }`.replace('vec3 L2(', 'float sat1(float x){ return clamp(x, 0., 1.); }\nvec3 L2(');
 
 const VERT_WIND = /* glsl */`
@@ -108,7 +118,7 @@ const VERT_LEAF = /* glsl */`
 in vec3 position0; in vec4 lp, ld, ln; out vec3 vP, vN; out float vOcc, vRnd, vK; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass;
 ${VERT_WIND}
 void main(){
-  vec3 c = lp.xyz * 4., D = normalize(ld.xyz), N = normalize(ln.xyz); float l = lp.w * .1, rnd = ld.w;
+  vec3 c = lp.xyz * 4., D = normalize(ld.xyz), N = normalize(ln.xyz); float l = lp.w * .1, rnd = ld.w; if (uDepthPass < .5) l *= smoothstep(.35, 1.0, distance(cameraPosition, c + uRoot));
   c = sway(c, .008 * smoothstep(.4, 3., c.y) * 1.6); float f = sin(uTime * (2.2 + rnd * 2.) + rnd * 40.) * .22 * uWind; D = normalize(D + N * f); N = normalize(N - D * dot(N, D)); vec3 S = cross(D, N);
   vec3 p = c + D * position0.y * l + S * position0.x * l * .125 + N * position0.z * l * .045 + uRoot; vP = p; vN = normalize(N + S * position0.x * -.35); vOcc = ln.w; vRnd = rnd; vK = position0.y;
   gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.);
@@ -121,23 +131,23 @@ void main(){
   float S = shadow(vP - uSunDir * .02, ign(gl_FragCoord.xy)); float nl = dot(N, -uSunDir);
   vec3 win = vec3(1.9, 2.05, 2.2) * uSky * (.45 + .55 * smoothstep(-1., .9, dot(N, normalize(vec3(-.9, .35, .1))))), fill = vec3(.95, .9, .82) * uBounce;
   vec3 c = alb * (win + fill) * vOcc * vOcc * .95 + uSunE * S * (alb * max(nl, 0.) + alb * vec3(1.5, 1.9, .5) * max(-nl, 0.) * .75);
-  c += pow(1. - max(dot(N, V), 0.), 4.) * .10 * win * vOcc; o = finish(air(c, vP));
+  c += pow(sat01(1. - dot(N, V)), 4.) * .10 * win * vOcc; o = finish(air(c, vP) * (1. - .26 * uFocus));
 }`;
 const FRAG_BRANCH = GLSL_COMMON + /* glsl */`
 in vec3 vP, vN; out vec4 o; uniform sampler2D uNoise;
 void main(){
   vec3 N = normalize(vN); float n = texture(uNoise, vec2(atan(N.x, N.z) * .5, vP.y * 1.3)).b; vec3 alb = mix(vec3(.13, .105, .080), vec3(.36, .31, .25), smoothstep(.3, .75, n));
   float S = shadow(vP + N * .01, ign(gl_FragCoord.xy)); vec3 amb = vec3(1.5, 1.55, 1.6) * uSky * (.25 + .75 * smoothstep(-.6, 1., dot(N, vec3(-.93, .3, .2)))) + vec3(.7, .64, .56) * uBounce;
-  o = finish(air(alb * (amb * .8 + uSunE * S * max(dot(N, -uSunDir), 0.)), vP));
+  o = finish(air(alb * (amb * .8 + uSunE * S * max(dot(N, -uSunDir), 0.)), vP) * (1. - .26 * uFocus));
 }`;
 // 창밖: 햇빛을 머금은 정원이 초점 밖으로 번져 보인다
 const FRAG_OUT = GLSL_COMMON + /* glsl */`
 in vec3 vP; out vec4 o; uniform sampler2D uNoise;
 void main(){
-  vec2 q = vP.zy; float h = vP.y; float a = textureLod(uNoise, q * .021 + .17, 2.5).r, b = textureLod(uNoise, q * .047 + .61, 3.).g;
+  vec2 q = vec2(vP.z + vP.x, vP.y); float h = vP.y; float a = textureLod(uNoise, q * .021 + .17, 2.5).r, b = textureLod(uNoise, q * .047 + .61, 3.).g;
   float m = smoothstep(.40, .66, a * .7 + b * .3 + (3.4 - h) * .030); vec3 sky = mix(vec3(6.6, 6.5, 6.3), vec3(3.6, 4.1, 4.7), smoothstep(2., 15., h)), fol = mix(vec3(1.9, 2.3, 1.25), vec3(4.4, 4.6, 3.2), smoothstep(.34, .68, b));
   vec3 c = mix(sky, fol, m * .74 * smoothstep(10.5, 3., h));
-  c = mix(c, vec3(6., 5.6, 4.9), smoothstep(1.6, -.2, h)); o = finish(c * (.35 + .65 * uSky));
+  c = mix(c, vec3(6., 5.6, 4.9), smoothstep(1.6, -.2, h)); o = finish(c * (.35 + .65 * uSky) * (1. - .2 * uFocus));
 }`;
 const VERT_PLAIN = /* glsl */`out vec3 vP; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 
@@ -147,28 +157,39 @@ function readPack(buf) {
   return { meta, a: out };
 }
 
-// ───────── 카메라 자리. hf 는 가로 화각(도), sy 는 렌즈 시프트(세로선이 기울지 않게 위아래로 화면만 옮긴다)
+// ───────── 카메라 자리. hf 는 가로 화각(도), sy · sx 는 렌즈 시프트(세로선이 기울지 않게 화면만 옮긴다)
 const KEYS = {
   tall: [
     { p: [0, 1.5, .9], yaw: 0, pitch: 0, hf: 46, sy: .36, f: 12 },
     { p: [-1.45, 1.6, -.55], yaw: 47, pitch: 0, hf: 37, sy: -.24, f: 6 },
-    { p: [2.66, 1.74, -7.70], yaw: -46, pitch: -23, hf: 41, sy: -.18, f: 1.9 },
-    { p: [1.75, 1.72, -6.15], yaw: -20, pitch: 0, hf: 58, sy: -.05, f: 4.5 },
+    { p: [2.50, 1.95, -7.22], yaw: -46, pitch: -27, hf: 44, sy: -.20, f: 1.9 },
+    { az: 30, el: 17, d: 4.35, hf: 53, sy: -.16, f: 4.5 },
   ],
   // 주소창 때문에 짧아진 폰 화면(가로:세로 0.57 이상). tall 과 섞어 쓴다
   short: [
     { p: [0, 1.5, .9], yaw: 0, pitch: 0, hf: 46, sy: .43, f: 12 },
     { p: [-1.45, 1.6, -.55], yaw: 47, pitch: 0, hf: 42, sy: -.10, f: 6 },
-    { p: [2.66, 1.74, -7.55], yaw: -44, pitch: -23, hf: 43, sy: -.30, f: 1.9 },
-    { p: [1.85, 1.72, -5.85], yaw: -20, pitch: 0, hf: 60, sy: -.30, f: 4.8 },
+    { p: [2.55, 1.95, -7.12], yaw: -45, pitch: -27, hf: 46, sy: -.34, f: 1.9 },
+    { az: 30, el: 17, d: 4.6, hf: 55, sy: -.38, f: 4.8 },
   ],
   wide: [
     { p: [-.15, 1.5, 1.7], yaw: 0, pitch: 0, hf: 74, sy: .36, sx: .11, f: 13 },
     { p: [-2.3, 1.55, .9], yaw: 36, pitch: 0, hf: 60, sy: .06, sx: .10, f: 6 },
-    { p: [2.75, 1.7, -7.45], yaw: -44, pitch: -14, hf: 58, sy: .0, sx: .22, f: 2.2 },
-    { p: [2.5, 1.74, -4.5], yaw: -17, pitch: 0, hf: 62, sy: .04, sx: .44, f: 6 },
+    { p: [2.75, 1.95, -6.75], yaw: -44, pitch: -20, hf: 58, sy: .0, sx: .22, f: 2.2 },
+    { az: 20, el: 14, d: 5.0, hf: 60, sy: -.02, sx: .30, f: 6 },
   ],
 };
+// ───────── 손으로 둘러보기. t 는 바라보는 점, az 는 앞(0) → 오른쪽(90) → 뒤(180), el 은 내려다보는 각도, d 는 거리
+const VIEWS = {
+  all: { t: [0, .95, -9.15], az: 27, el: 19, d: 4.5, tall: { az: 36, el: 20, d: 4.15 } },
+  top: { t: [0, 1.2, -9.15], az: 20, el: 36, d: 3.65, tall: { az: 58, el: 36, d: 2.95 } },
+  sink: { t: [.70, 1.2, -9.25], az: 152, el: 36, d: 1.8 },
+  hob: { t: [-.76, 1.2, -9.2], az: 206, el: 38, d: 1.75 },
+  back: { t: [0, .92, -9.2], az: 163, el: 19, d: 3.75, tall: { az: 146, el: 21, d: 3.5 } },
+};
+const CENTER = [0, 1.0, -9.15];
+// 카메라가 벗어나면 안 되는 울타리(벽 · 석벽 · 세워 둔 원장 · 나무). n·(x, z) <= c
+const FENCE = [[1, 0, 3.5], [-1, 0, 3.4], [0, -1, 12.25], [0, 1, -4.1], [.861, .509, -.753], [-.847, -.532, 7.546]];
 
 export async function createHall({ canvas, onReady, reduceMotion = false }) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
@@ -180,13 +201,13 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
 
   // ── 읽기
   const tl = new THREE.TextureLoader();
-  const tex = (name, o = {}) => tl.loadAsync(DIR + name).then((t) => {
+  const tex = (name, o = {}) => tl.loadAsync(DIR + name + VER).then((t) => {
     t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = o.wrap || THREE.ClampToEdgeWrapping; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.mip === false ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   });
   const stone = (code, small) => tex((small ? 's/' : '') + code + '.webp', { srgb: true, wrap: THREE.MirroredRepeatWrapping });
-  const bin = (n) => fetch(DIR + n).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(readPack);
+  const bin = (n) => fetch(DIR + n + VER).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(readPack);
   const DISP = ['ST105', 'CC101', 'WM101', 'ST104', 'ST107', 'CM104', 'ST112'];
-  const [space, tree, skyMap, sunMap, goboMap, noise, wm105, cm104, floorT, envT, ...disp] = await Promise.all([bin('space.bin'), bin('tree.bin'), tex('sky.webp', { mip: false }), tex('sun.webp', { mip: false }), tex('gobo.webp'), tex('noise.webp', { wrap: THREE.RepeatWrapping }), stone('WM105'), stone('CM104'), stone('CC102'), stone('ST105'), ...DISP.map((c) => stone(c, true))]);
+  const [space, tree, skyMap, sunMap, goboMap, noise, oakT, wm105, cm104, floorT, envT, ...disp] = await Promise.all([bin('space.bin'), bin('tree.bin'), tex('sky.webp', { mip: false }), tex('sun.webp', { mip: false }), tex('gobo.webp'), tex('noise.webp', { wrap: THREE.RepeatWrapping }), stone('OAK'), stone('WM105'), stone('CM104'), stone('CC102'), stone('ST105'), ...DISP.map((c) => stone(c, true))]);
 
   // ── 그림자 · 반사 · 주변 반사용 버퍼
   const sunRT = new THREE.WebGLRenderTarget(Q.shadow, Q.shadow, { depthTexture: new THREE.DepthTexture(Q.shadow, Q.shadow, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -200,17 +221,17 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     uSunDir: { value: new THREE.Vector3() }, uSunE: { value: new THREE.Vector3() }, uSunM: { value: new THREE.Matrix4() }, uShadow: { value: sunRT.depthTexture }, uGobo: { value: goboMap }, uGoboP: { value: new THREE.Vector4(0, 0, 5, 5) }, uGoboA: { value: new THREE.Vector3() }, uGoboB: { value: new THREE.Vector3() },
     uTime: { value: 0 }, uLinear: { value: 0 }, uSteps: { value: Q.steps }, uExposure: { value: .68 }, uSky: { value: 1 }, uBounce: { value: 1 }, uWind: { value: reduceMotion ? 0 : 1 }, uRes: { value: new THREE.Vector2(1, 1) },
     uSkyMap: { value: skyMap }, uSunMap: { value: sunMap }, uNoise: { value: noise }, uPlanar: { value: planarRT.texture }, uEnv: { value: envRT.texture }, uBoxMin: { value: new THREE.Vector3(-4, 0, -12.55) }, uBoxMax: { value: new THREE.Vector3(4, 10.4, 12.8) }, uEnvPos: { value: ENV_POS }, uMirror: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uMirrorW: { value: 1 }, uEnvOn: { value: 0 },
-    uRoot: { value: new THREE.Vector3(-2.55, .77, -8.35) }, uVP: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
+    uRoot: { value: new THREE.Vector3(-2.95, .77, -11.0) }, uFocus: { value: 0 }, uLamp: { value: 1 }, uLift: { value: 0 }, uStoneK: { value: 1 }, uVP: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
   };
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = true;
-  const P = { floor: [floorT, .26, .05, 1, 1], ground: [null, .9, .02, 0, 1, [.5, .48, .43], 0, -1], env: [envT, .62, .035, 1, .8], plaster: [null, .92, .03, 0, .9, [.80, .785, .76]], WM105: [wm105, .34, .045, 2, .5], isl: [cm104, .2, .05, 0, .4, [.5, .5, .5]], steel: [null, .35, .5, 0, .1, [.30, .30, .31], 1], bronze: [null, .36, .5, 0, .1, [.17, .125, .085], 1], ceramic: [null, .5, .04, 0, .9, [.76, .735, .69]], soil: [null, 1, .02, 0, 1, [.085, .065, .05]], glow: [null, 1, 0, 0, 0, [1, 1, 1], 0, 5] };
+  const P = { floor: [floorT, .26, .05, 1, 1], ground: [null, .9, .02, 0, 1, [.5, .48, .43], 0, -1], env: [envT, .62, .035, 1, .8], plaster: [null, .92, .03, 0, .9, [.80, .785, .76]], WM105: [wm105, .34, .045, 2, .5], isl: [cm104, .36, .045, 0, .4, [.5, .5, .5]], oak: [oakT, .5, .04, 0, .35], glass: [null, .07, .05, 0, 0, [.012, .012, .014]], mark: [null, .5, .04, 0, 0, [.40, .40, .41]], lamp: [null, .36, .5, 0, .1, [.17, .125, .085], 1], steel: [null, .34, .5, 0, .1, [.50, .50, .51], .62], bronze: [null, .36, .5, 0, .1, [.17, .125, .085], 1], ceramic: [null, .5, .04, 0, .9, [.76, .735, .69]], soil: [null, 1, .02, 0, 1, [.085, .065, .05]], glow: [null, 1, 0, 0, 0, [1, 1, 1], 0, 5] };
   DISP.forEach((c, i) => { P[c] = [disp[i], c === 'CM104' ? .26 : .42, .045, 0, .5]; });
   const sg = new THREE.BufferGeometry(), sa = space.a;
   sg.setAttribute('position', new THREE.BufferAttribute(sa.p, 3)); sg.setAttribute('normal', new THREE.BufferAttribute(sa.n, 4, true)); sg.setAttribute('uv', new THREE.BufferAttribute(sa.u, 2)); sg.setAttribute('lm', new THREE.BufferAttribute(sa.l, 2, true)); sg.setIndex(new THREE.BufferAttribute(sa.i, 1));
   const mats = {}, list = [];
   space.meta.g.forEach(([name, start, count], i) => {
     const [t, r, f0, joint, det, tint, metal, emit] = P[name]; sg.addGroup(start, count, i);
-    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT_STATIC, fragmentShader: FRAG_STATIC, side: THREE.DoubleSide, uniforms: { ...U, uAlb: { value: t || black }, uAlb2: { value: t || black }, uHasTex: { value: t ? 1 : 0 }, uTint: { value: new THREE.Vector3(...(tint || [1, 1, 1])) }, uRough: { value: r }, uF0: { value: f0 }, uJoint: { value: joint }, uDetail: { value: det }, uBump: { value: name === 'floor' || name === 'env' || name === 'plaster' ? det : det * .14 }, uMetal: { value: metal || 0 }, uEmit: { value: emit || 0 }, uMixT: { value: 0 }, uTint2: { value: new THREE.Vector3(1, 1, 1) }, uIsland: { value: name === 'isl' ? 1 : 0 } } });
+    const m = new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: VERT_STATIC, fragmentShader: FRAG_STATIC, side: THREE.DoubleSide, uniforms: { ...U, uAlb: { value: t || black }, uAlb2: { value: t || black }, uHasTex: { value: t ? 1 : 0 }, uTint: { value: new THREE.Vector3(...(tint || [1, 1, 1])) }, uRough: { value: r }, uF0: { value: f0 }, uJoint: { value: joint }, uDetail: { value: det }, uBump: { value: name === 'floor' || name === 'env' || name === 'plaster' ? det : det * .14 }, uMetal: { value: metal || 0 }, uEmit: { value: emit || 0 }, uMixT: { value: 0 }, uTint2: { value: new THREE.Vector3(1, 1, 1) }, uIsland: { value: name === 'isl' ? 1 : 0 }, uLiftK: { value: name === 'lamp' || name === 'glow' ? 1 : 0 }, uStage: { value: /^(isl|oak|glass|mark|steel|bronze|ceramic|lamp|glow)$/.test(name) ? 0 : 1 }, uMirB: { value: name === 'isl' ? 3.3 : name === 'glass' ? .4 : 2.1 } } });
     mats[name] = m; list.push(m);
   });
   const hall = new THREE.Mesh(sg, list); hall.frustumCulled = false; scene.add(hall);
@@ -221,10 +242,10 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   lg.setAttribute('lp', new THREE.InstancedBufferAttribute(ta.lp, 4, true)); lg.setAttribute('ld', new THREE.InstancedBufferAttribute(ta.ld, 4, true)); lg.setAttribute('ln', new THREE.InstancedBufferAttribute(ta.ln, 4, true)); lg.instanceCount = ta.lp.length / 4;
   const sm = (v, f) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, uniforms: U });
   const trunk = new THREE.Mesh(bg, sm(VERT_BRANCH, FRAG_BRANCH)), leaf = new THREE.Mesh(lg, sm(VERT_LEAF, FRAG_LEAF)); trunk.frustumCulled = leaf.frustumCulled = false; scene.add(trunk, leaf);
-  const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), sm(VERT_PLAIN, FRAG_OUT)); out.rotation.y = Math.PI / 2; out.position.set(-15, 8, -6); const out2 = out.clone(); out2.rotation.y = 0; out2.position.set(-20, 8, -24); scene.add(out, out2);
+  const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), sm(VERT_PLAIN, FRAG_OUT)); out.rotation.y = Math.PI / 2; out.position.set(-15, 8, -6); const out2 = out.clone(); out2.rotation.y = 0; out2.position.set(-20, 8, -24); const out3 = out.clone(); out3.rotation.y = Math.PI; out3.position.set(0, 8, 27); scene.add(out, out2, out3);
   // 해가 보는 장면
   const depthFrag = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.); }', dScene = new THREE.Scene(), dU = { ...U, uDepthPass: { value: 1 } }, dm = (v) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: depthFrag, side: THREE.DoubleSide, uniforms: dU, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2.4, polygonOffsetUnits: 6 });
-  const dh = new THREE.Mesh(sg, dm('uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(position, 1.); }')); { const g2 = sg.clone(); g2.clearGroups(); dh.geometry = g2; } const dt = new THREE.Mesh(bg, dm(VERT_BRANCH)), dl = new THREE.Mesh(lg, dm(VERT_LEAF)); for (const m of [dh, dt, dl]) { m.frustumCulled = false; dScene.add(m); }
+  const dh = new THREE.Mesh(sg, dm('uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(position, 1.); }')); { const g2 = sg.clone(), skip = space.meta.g.filter(([n]) => n === 'lamp' || n === 'glow' || n === 'mark'), keep = []; sa.i.forEach((v, i) => { if (!skip.some(([, a, c]) => i >= a && i < a + c)) keep.push(v); }); g2.clearGroups(); g2.setIndex(keep); dh.geometry = g2; } const dt = new THREE.Mesh(bg, dm(VERT_BRANCH)), dl = new THREE.Mesh(lg, dm(VERT_LEAF)); for (const m of [dh, dt, dl]) { m.frustumCulled = false; dScene.add(m); }
   // 지붕을 한 겹 더 띄워 둔다: 천장과 보가 만나는 모서리로 햇빛이 새지 않게
   { const roof = new THREE.Mesh(new THREE.BufferGeometry(), dh.material); roof.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-4.95, 11.1, 12.8, 4.1, 11.1, 12.8, 4.1, 11.1, -11.9, -4.95, 11.1, -11.9]), 3)); roof.geometry.setIndex([0, 1, 2, 0, 2, 3]); roof.frustumCulled = false; dScene.add(roof); }
   const dummy = new THREE.Camera();
@@ -243,24 +264,53 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
 
   // ── 카메라
   const cam = new THREE.PerspectiveCamera(40, 1, .03, 80), vcam = new THREE.PerspectiveCamera(); let W = 1, H = 1, aspect = 1;
-  const S = { t: 0, goal: 0, lx: 0, ly: 0, gx: 0, gy: 0, t0: null, intro: reduceMotion ? 1 : 0, mix: 0, mixTo: 0, run: false, visible: true };
-  const cur = {}; const look = (a, b, f) => { for (const k of ['yaw', 'pitch', 'sy', 'f']) cur[k] = lerp(a[k], b[k], f); cur.sx = lerp(a.sx || 0, b.sx || 0, f); cur.tan = lerp(a.tan, b.tan, f); cur.p = [0, 1, 2].map((i) => lerp(a.p[i], b.p[i], f)); };
-  function keys() {
-    const k = smoothstep(aspect, .85, 1.25), ks = smoothstep(aspect, .47, .565), Wd = KEYS.wide, mixK = (a, b, f) => ({ p: a.p.map((v, j) => lerp(v, b.p[j], f)), yaw: lerp(a.yaw, b.yaw, f), pitch: lerp(a.pitch, b.pitch, f), hf: lerp(a.hf, b.hf, f), sy: lerp(a.sy, b.sy, f), f: lerp(a.f, b.f, f) }), T = KEYS.tall.map((a, i) => mixK(a, KEYS.short[i], ks)); return T.map((a, i) => { const b = Wd[i], ta = Math.tan(degToRad(a.hf / 2)) / Math.min(aspect, .62), tb = Math.tan(degToRad(b.hf / 2)) / 1.78; return { p: a.p.map((v, j) => lerp(v, b.p[j], k)), yaw: lerp(a.yaw, b.yaw, k), pitch: lerp(a.pitch, b.pitch, k), sy: lerp(a.sy, b.sy, k), sx: lerp(0, b.sx || 0, k), f: lerp(a.f, b.f, k), tan: lerp(ta, tb, k) }; });
+  const S = { t: 0, goal: 0, lx: 0, ly: 0, gx: 0, gy: 0, t0: null, intro: reduceMotion ? 1 : 0, mix: 0, mixTo: 0, visible: true, yo: 0, yoG: 0, po: 0, poG: 0, oa: 0, oaG: 0, oe: 0, oeG: 0, exAz: 4 };
+  // 둘러보기 상태. e: 0 이면 스크롤 동선, 1 이면 손으로 둘러보는 중. *G 는 목표값
+  const V = (n) => { const v = VIEWS[n]; return aspect < 1 && v.tall ? { t: v.t, ...v.tall } : v; }, v0 = VIEWS.all, O = { on: false, leaving: false, e: 0, az: v0.az, el: v0.el, d: v0.d, azG: v0.az, elG: v0.el, dG: v0.d, base: v0.d, t: [...v0.t], tG: [...v0.t], k: 3, view: 'all', touched: 0, padT: 70, padB: 170, sy: 0 };
+  const near360 = (a, b) => a + Math.round((b - a) / 360) * 360;     // a 와 같은 방향 가운데 b 에 가장 가까운 각도
+  function arm(t, az, el, d) {                                          // 울타리에 닿으면 거리를 줄인다
+    const a = degToRad(az), e = degToRad(el), dx = Math.sin(a) * Math.cos(e), dy = Math.sin(e), dz = Math.cos(a) * Math.cos(e); let m = d;
+    for (const [nx, nz, c] of FENCE) { const v = nx * dx + nz * dz; if (v > 1e-4) m = Math.min(m, (c - nx * t[0] - nz * t[2]) / v); }
+    if (dy > 1e-3) m = Math.min(m, (3.4 - t[1]) / dy); m = Math.max(m, .8); return { p: [t[0] + dx * m, t[1] + dy * m, t[2] + dz * m], m };
   }
+  const tanFor = (hf) => { const k = smoothstep(aspect, .85, 1.25); return lerp(Math.tan(degToRad(hf / 2)) / Math.min(aspect, .62), Math.tan(degToRad(hf / 2)) / 1.78, k); };
+  function orbitPose(t, az, el, d, hf, sx, sy, f) { const r = arm(t, az, el, d); return { p: r.p, yaw: -az, pitch: -el, tan: tanFor(hf) * Math.pow(clamp(d / r.m, 1, 1.55), .8), sx, sy, f }; }
+  const cur = {};
+  const blend = (a, b, f) => { const o = { p: [0, 1, 2].map((i) => lerp(a.p[i], b.p[i], f)) }; for (const k of ['pitch', 'sy', 'sx', 'f', 'tan']) o[k] = lerp(a[k] || 0, b[k] || 0, f); o.yaw = lerp(a.yaw, near360(b.yaw, a.yaw), f); return o; };
   let KK = null;
+  function keys() {
+    const k = smoothstep(aspect, .85, 1.25), ks = smoothstep(aspect, .47, .565), mix = (a, b, f) => { const o = {}; for (const n of ['yaw', 'pitch', 'hf', 'sy', 'sx', 'f', 'az', 'el', 'd']) if (n in a || n in b) o[n] = lerp(a[n] || 0, b[n] || 0, f); if (a.p) o.p = a.p.map((v, j) => lerp(v, b.p[j], f)); return o; };
+    return KEYS.tall.map((a, i) => { const p = mix(a, KEYS.short[i], ks), w = KEYS.wide[i], o = mix(p, w, k); o.tan = lerp(Math.tan(degToRad(p.hf / 2)) / Math.min(aspect, .62), Math.tan(degToRad(w.hf / 2)) / 1.78, k); return o; });
+  }
   function resize() {
     const r = canvas.getBoundingClientRect(); W = Math.max(2, r.width); H = Math.max(2, r.height); aspect = W / H; renderer.setPixelRatio(Q.dpr); renderer.setSize(W, H, false); renderer.getDrawingBufferSize(U.uRes.value);
     const pw = Math.round(aspect > 1 ? Q.planar : Q.planar * Math.max(.55, aspect)), ph = Math.round(aspect > 1 ? Q.planar / aspect : Q.planar); planarRT.setSize(pw, ph); KK = keys();
   }
   const e1 = new THREE.Euler(0, 0, 0, 'YXZ'), fw = new THREE.Vector3(), rt = new THREE.Vector3();
+  // 스크롤 동선에서의 자리. 마지막 단계는 아일랜드를 도는 자리라 좌우로 밀면 그대로 돌아간다
+  function journey() {
+    const at = (i) => { const k = KK[i]; return i === 3 ? { ...orbitPose(CENTER, k.az + S.oa, clamp(k.el + S.oe, 6, 46), k.d, 50, k.sx, k.sy, k.f), tan: k.tan * Math.pow(clamp(k.d / arm(CENTER, k.az + S.oa, clamp(k.el + S.oe, 6, 46), k.d).m, 1, 1.5), .8) } : k; };
+    const i = Math.min(KK.length - 2, Math.floor(S.t)), f = ease(sat(S.t - i)); return blend(at(i), at(i + 1), f);
+  }
+  function explore() {
+    const free = 1 - (O.padT + O.padB) / H, wide = smoothstep(aspect, .85, 1.25); O.sy = lerp(-(O.padB - O.padT) / H, -(O.padB - O.padT) / H * .8, wide);
+    const o = orbitPose(O.t, O.az, O.el, O.d * lerp(1.06, 1, wide), lerp(53, 62, wide), 0, O.sy, O.d); if (free < .62) o.tan *= lerp(1, 1.12, sat((.62 - free) * 5)); return o;
+  }
   function place(time) {
-    const i = Math.min(KK.length - 2, Math.floor(S.t)), f = ease(sat(S.t - i)); look(KK[i], KK[i + 1], f);
-    const idle = reduceMotion ? 0 : 1, breathe = 1 - Math.exp(-S.intro * 3), ax = S.lx + Math.sin(time * .23) * .22 * idle, ay = S.ly + Math.sin(time * .31 + 1) * .10 * idle;
-    const amp = Math.min(.62, cur.f * .055); const yaw = degToRad(cur.yaw), into = (1 - ease(sat(S.intro))) * 1.9 * (1 - sat(S.t)); fw.set(Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(Math.cos(yaw), 0, Math.sin(yaw));
+    const j = journey(), f = ease(sat(O.e)); Object.assign(cur, f <= 0 ? j : f >= 1 ? explore() : blend(j, explore(), f));
+    const idle = reduceMotion ? 0 : 1 - f * .85, hov = 1 - f, ax = S.lx * hov + Math.sin(time * .23) * .22 * idle, ay = S.ly * hov + Math.sin(time * .31 + 1) * .10 * idle;
+    const amp = Math.min(.62, cur.f * .055), free = sat(1 - Math.max(0, S.t - 2) * 1.4) * hov, yaw = degToRad(cur.yaw) + S.yo * free, into = (1 - ease(sat(S.intro))) * 1.9 * (1 - sat(S.t)) * hov; fw.set(Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(Math.cos(yaw), 0, Math.sin(yaw));
     cam.position.set(cur.p[0], cur.p[1], cur.p[2]).addScaledVector(rt, ax * amp).addScaledVector(fw, -into); cam.position.y += ay * amp * .35;
-    e1.set(degToRad(cur.pitch) - Math.atan2(ay * amp * .35, cur.f) * .9, -(yaw) + Math.atan2(ax * amp, cur.f) * .9, 0); cam.quaternion.setFromEuler(e1);
-    cam.fov = 2 * Math.atan(cur.tan) * 180 / Math.PI; cam.aspect = aspect; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = cur.sy; cam.projectionMatrix.elements[8] = -cur.sx * -1 * -1; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
+    e1.set(degToRad(cur.pitch) + S.po * free - Math.atan2(ay * amp * .35, cur.f) * .9, -(yaw) + Math.atan2(ax * amp, cur.f) * .9, 0); cam.quaternion.setFromEuler(e1);
+    cam.fov = 2 * Math.atan(cur.tan) * 180 / Math.PI; cam.aspect = aspect; cam.updateProjectionMatrix(); cam.projectionMatrix.elements[9] = cur.sy; cam.projectionMatrix.elements[8] = -cur.sx; cam.projectionMatrixInverse.copy(cam.projectionMatrix).invert(); cam.updateMatrixWorld(true);
+  }
+  // 둘러보기 상태를 목표값으로 부드럽게 옮긴다
+  function orbitStep(dt) {
+    if (O.on && !O.drag) O.k += (3.4 - O.k) * (1 - Math.exp(-dt * 4)); if (O.on && !O.touched && O.view === 'all' && O.e >= 1 && !reduceMotion) O.azG += dt * 4;
+    const k = 1 - Math.exp(-dt * O.k); O.az += (O.azG - O.az) * k; O.el += (O.elG - O.el) * k; O.d += (O.dG - O.d) * k; for (let i = 0; i < 3; i++) O.t[i] += (O.tG[i] - O.t[i]) * k;
+    const back = O.leaving && Math.abs(O.az - near360(V('all').az, O.az)) > 38; const to = O.on ? 1 : back ? O.e : 0; O.e = reduceMotion ? to : O.e + clamp(to - O.e, -dt / 1.15, dt / 1.35); if (O.e <= 0) O.leaving = false;
+    const q = 1 - Math.exp(-dt * (O.drag ? 16 : 5)); S.oa += (S.oaG - S.oa) * q; S.oe += (S.oeG - S.oe) * q; S.yo += (S.yoG - S.yo) * q; S.po += (S.poG - S.po) * q;
+    const mv = Math.abs(S.goal - (S.pg ?? S.goal)); S.pg = S.goal; if (mv > 0) { const z = Math.exp(-mv * 7); S.yoG *= z; S.poG *= z; if (S.goal < 2.9) { const m = near360(0, S.oaG); S.oaG = (S.oaG - m) * z; S.oa -= m; S.oeG *= z; } }
   }
   // 바닥 거울: 카메라를 바닥 아래로 뒤집어 한 번 더 그린다
   const nY = new THREE.Vector3(0, 1, 0), pl = new THREE.Plane(), cp = new THREE.Vector4(), qv = new THREE.Vector4(), tgt = new THREE.Vector3(), Rm = new THREE.Matrix4();
@@ -274,17 +324,21 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   function envPass() { U.uEnvOn.value = 0; U.uLinear.value = 1; const keep = U.uEnv.value; U.uEnv.value = blackCube.texture; cube.update(renderer, scene); U.uEnv.value = keep; U.uLinear.value = 0; U.uEnvOn.value = 1; }
 
   // ── 한 장면
-  let slow = 0, frames = 0, acc = 0, envDirty = 0;
+  // 돌이 밝을수록 아일랜드에 닿는 햇빛 · 조명을 줄여 무늬가 하얗게 날아가지 않게 한다(어두운 돌 1, 흰 돌 .36)
+  const lums = new Map(), lum = (t) => { if (!lums.has(t)) { let v = .3; try { const c = document.createElement('canvas'); c.width = 16; c.height = 8; const g = c.getContext('2d'); g.drawImage(t.image, 0, 0, 16, 8); const d = g.getImageData(0, 0, 16, 8).data; v = 0; for (let i = 0; i < d.length; i += 4) v += Math.pow((d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11) / 255, 2.2); v /= d.length / 4; } catch (err) { /* 읽지 못하면 중간 밝기로 */ } lums.set(t, v); } return lums.get(t); };
+  let kTo = 1;
+  let slow = 0, frames = 0, acc = 0, envDirty = 0; const M = { h: 0, w: 1 };
   const SUN_E = [40 / Math.PI * 1.0, 40 / Math.PI * .90, 40 / Math.PI * .76];
   function draw(now, dt) {
     const time = now / 1000; U.uTime.value = time % 1000; if (S.t0 === null) S.t0 = now; if (!reduceMotion) S.intro = (now - S.t0) / 3600;
     S.t += (S.goal - S.t) * (1 - Math.exp(-dt * 5.5)); S.lx += (S.gx - S.lx) * (1 - Math.exp(-dt * 3.2)); S.ly += (S.gy - S.ly) * (1 - Math.exp(-dt * 3.2));
     // 해: 들어올 때 낮은 곳에서 떠올라 자리를 잡고, 안으로 걸어가는 동안 조금씩 돈다. 구름이 지나가듯 아주 약하게 밝아졌다 어두워진다
     const rise = 1 - Math.pow(1 - sat(S.intro), 3), cloud = reduceMotion ? 1 : .93 + .07 * Math.sin(time * .21) * Math.sin(time * .13 + 1.);
-    setSun(SUN_AZ + degToRad((1 - rise) * -21 + (reduceMotion ? 0 : S.t * 3.2 + Math.sin(time * .05) * 1.2)), SUN_EL + degToRad((1 - rise) * 9 - S.t * 1.0));
+    setSun(SUN_AZ + degToRad((1 - rise) * -21 + (reduceMotion ? 0 : lerp(S.t * 3.2, S.exAz, ease(sat(O.e))) + Math.sin(time * .05) * lerp(1.2, .7, sat(O.e)))), SUN_EL + degToRad((1 - rise) * 9 - S.t * 1.0));
     const amt = (.25 + .75 * sat(S.intro * 2.2)) * cloud; U.uSunE.value.set(SUN_E[0] * amt, SUN_E[1] * amt, SUN_E[2] * amt); U.uBounce.value = .92 * (.55 + .45 * sat(S.intro * 2.2)) * cloud; U.uSky.value = .92;
-    place(time); shadowPass(); if (envDirty > 0) { envPass(); envDirty--; }
-    const onPlat = cam.position.z < -6.4 || S.t > 1.55, h = onPlat ? .30 : 0; U.uMirrorY.value = h; U.uMirrorW.value = S.t > 1 && S.t < 2.2 ? sat(Math.abs(S.t - 1.55) * 5 - .1) : 1;
+    U.uStoneK.value += (kTo - U.uStoneK.value) * (dt ? 1 - Math.exp(-dt * 3.5) : 1); orbitStep(dt); place(time); const xf = ease(sat(O.e)); U.uFocus.value = xf; U.uLift.value = 1.5 * xf; U.uLamp.value = lerp(.45, 11, xf); shadowPass(); if (envDirty > 0) { envPass(); envDirty--; }
+    // 거울 면은 하나만 쓴다: 바닥 → 단 위 바닥 → (둘러볼 때는) 상판. 바뀔 때는 옅어졌다가 다시 나타난다
+    const th = O.e > .45 ? 1.22 : S.t > 1.55 ? .30 : 0; if (M.h !== th) { M.w = dt ? Math.max(0, M.w - dt * 4) : 0; if (M.w <= 0) M.h = th; } if (M.h === th) M.w = dt ? Math.min(1, M.w + dt * 3) : 1; const h = M.h; U.uMirrorY.value = h; U.uMirrorW.value = M.w;
     if (U.uMirrorW.value > 0) { mirror(h); U.uLinear.value = 1; U.uEnvOn.value = 0; const st = U.uPlanar.value; U.uPlanar.value = black; renderer.setRenderTarget(planarRT); renderer.clear(); renderer.render(scene, vcam); renderer.setRenderTarget(null); U.uPlanar.value = st; U.uLinear.value = 0; U.uEnvOn.value = 1; }
     if (S.mixTo) { S.mix = Math.min(1, S.mix + dt / 1.15); mats.isl.uniforms.uMixT.value = Math.max(S.mix, .001); if (S.mix >= 1) { mats.isl.uniforms.uAlb.value = mats.isl.uniforms.uAlb2.value; mats.isl.uniforms.uTint.value.copy(mats.isl.uniforms.uTint2.value); mats.isl.uniforms.uMixT.value = 0; S.mixTo = 0; envDirty = 1; } }
     renderer.render(scene, cam);
@@ -300,10 +354,28 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   const LABELS = DISP.map((code, i) => ({ code, p: new THREE.Vector3(3.18 - .8 * .8, 0, 4.9 - 1.75 * i - .8 * .6) }));
   const vp = new THREE.Vector3(); let pick = 0;
   const api = {
+    // 손 조작. dx, dy 는 화면 픽셀
+    enter(view = 'all') { if (!O.on) { O.leaving = false; O.touched = 0; if (O.e <= 0) { const v = V('all'); O.az = S.t > 2.5 ? KK[3].az + S.oa : v.az; O.el = v.el; O.d = v.d; O.t = [...v.t]; } O.on = true; } this.view(view); },
+    leave() { if (!O.on) return; O.on = false; O.leaving = true; O.view = 'all'; const v = V('all'); O.azG = near360(v.az, O.az); O.elG = v.el; O.dG = v.d; O.tG = [...v.t]; O.k = 4.2; S.oa = S.oaG = 0; S.oe = S.oeG = 0; if (reduceMotion) { O.e = 0; O.leaving = false; } },
+    view(name, at) { const v = V(name); O.view = name; O.azG = near360(v.az, O.az); O.elG = v.el; O.dG = O.base = v.d; O.tG = [...v.t]; if (at) { O.tG = [clamp(at[0], -1.1, 1.1), 1.2, clamp(at[1], -9.45, -8.85)]; O.azG = O.az; O.elG = Math.max(32, O.el); O.dG = O.base = 2.3; } O.k = reduceMotion ? 1e3 : .5; if (name !== 'all') O.touched = 1; },
+    drag(dx, dy) { const r = 150 / Math.min(W, 760); if (O.on) { O.touched = 1; O.drag = true; O.k = 16; O.azG -= dx * r; O.elG = clamp(O.elG + dy * r * .62, O.tG[1] > 1.1 ? 9 : 5, 70); } else if (S.t > 2.55) { O.drag = true; S.oaG -= dx * r; } else { O.drag = true; const lim = lerp(.55, 1.05, sat(S.t)); S.yoG = clamp(S.yoG - degToRad(dx * r * .5), -lim, lim); } },
+    release(vx = 0, vy = 0) { if (!O.drag) return; O.drag = false; const r = 150 / Math.min(W, 760), g = reduceMotion ? 0 : .22; if (O.on) { O.azG -= clamp(vx, -2600, 2600) * r * g; O.elG = clamp(O.elG + clamp(vy, -1500, 1500) * r * g * .5, O.tG[1] > 1.1 ? 9 : 5, 70); O.k = 5.5; } else if (S.t > 2.55) S.oaG -= clamp(vx, -2600, 2600) * r * g; },
+    zoom(f) { if (!O.on) return; O.touched = 1; O.dG = clamp(O.dG * f, Math.max(O.tG[1] > 1.1 ? .95 : 2.3, O.base * .5), Math.max(O.base * 1.4, 3.2)); if (!O.drag) O.k = 8; },
+    pads(top, bottom) { O.padT = top; O.padB = bottom; },
+    // 누른 자리에 무엇이 있나. 손가락은 두꺼우니 둘레를 넉넉히 잡는다
+    pick(x, y) {
+      const a = new THREE.Vector3(x / W * 2 - 1, 1 - y / H * 2, .5).applyMatrix4(cam.projectionMatrixInverse).applyMatrix4(cam.matrixWorld).sub(cam.position).normalize(), c = cam.position;
+      const atY = (Y) => { const t = (Y - c.y) / a.y; return t > 0 ? [c.x + a.x * t, c.z + a.z * t] : null; }, atZ = (Z) => { const t = (Z - c.z) / a.z; return t > 0 ? [c.x + a.x * t, c.y + a.y * t] : null; }, atX = (X) => { const t = (X - c.x) / a.x; return t > 0 ? [c.z + a.z * t, c.y + a.y * t] : null; };
+      const f = atZ(-9.0); if (f && Math.abs(f[0] - .74) < .22 && f[1] > 1.2 && f[1] < 1.72) return ['sink'];                                     // 수전
+      const p = atY(1.22); if (p && Math.abs(p[0]) < 1.7 && Math.abs(p[1] + 9.15) < .74) return Math.abs(p[0] - .74) < .46 && Math.abs(p[1] + 9.22) < .38 ? ['sink'] : Math.abs(p[0] + .78) < .44 && Math.abs(p[1] + 9.2) < .30 ? ['hob'] : ['top', p];
+      const body = (q) => q && Math.abs(q[0]) < 1.65 && q[1] > .25 && q[1] < 1.25; if (c.z < -9.7 && body(atZ(-9.69))) return ['back']; if (c.z > -8.5 && body(atZ(-8.55))) return ['all'];
+      const e = atX(c.x > 0 ? 1.6 : -1.6); if (e && Math.abs(e[0] + 9.15) < .62 && e[1] > .25 && e[1] < 1.25) return ['all']; return null;
+    },
+    get exploring() { return O.on; }, get stage() { return S.t; },
     setProgress(t) { S.goal = t; }, jump(t) { S.goal = S.t = t; }, look(x, y) { S.gx = x; S.gy = y; }, setVisible(v) { S.visible = v; last = 0; }, resize,
-    async setStone(code) { const my = ++pick, t = await stone(code); if (my !== pick) return; mats.isl.uniforms.uAlb.value = S.mixTo ? mats.isl.uniforms.uAlb2.value : mats.isl.uniforms.uAlb.value; mats.isl.uniforms.uAlb2.value = t; const k = code === 'CM104' ? .5 : 1; if (S.mixTo) mats.isl.uniforms.uTint.value.copy(mats.isl.uniforms.uTint2.value); mats.isl.uniforms.uTint2.value.set(k, k, k); mats.isl.uniforms.uRough.value = code === 'CM104' ? .24 : .36; S.mix = 0; S.mixTo = 1; if (reduceMotion) S.mix = 1; },
+    async setStone(code) { const my = ++pick, t = await stone(code); if (my !== pick) return; mats.isl.uniforms.uAlb.value = S.mixTo ? mats.isl.uniforms.uAlb2.value : mats.isl.uniforms.uAlb.value; mats.isl.uniforms.uAlb2.value = t; kTo = lerp(1, .36, smoothstep(lum(t), .10, .62)); const k = code === 'CM104' ? .5 : 1; if (S.mixTo) mats.isl.uniforms.uTint.value.copy(mats.isl.uniforms.uTint2.value); mats.isl.uniforms.uTint2.value.set(k, k, k); mats.isl.uniforms.uRough.value = code === 'CM104' ? .36 : .40; S.mix = 0; S.mixTo = 1; if (reduceMotion) S.mix = 1; },
     labels() { return LABELS.map(({ code, p }) => { vp.set(p.x, .1, p.z).project(cam); const x = (vp.x * .5 + .5) * W; const b = (-vp.y * .5 + .5) * H; vp.copy(p); vp.y = 3.27; vp.project(cam); return { code, x, bottom: b, top: (-vp.y * .5 + .5) * H, d: cam.position.distanceTo(p), ok: vp.z < 1 && vp.z > -1 }; }); },
-    still(t, intro = 1, time = 12000) { S.goal = S.t = t; S.t0 = time - intro * 3600; S.lx = S.ly = S.gx = S.gy = 0; S.mixTo = 0; envDirty = 1; draw(time, 0); },
+    still(t, intro = 1, time = 12000, view = null, az = 0, el = 0) { if (view) { const v = V(view); Object.assign(O, { on: true, e: 1, az: v.az + az, azG: v.az + az, el: v.el + el, elG: v.el + el, d: v.d, dG: v.d, t: [...v.t], tG: [...v.t], view, touched: 1 }); } else { O.on = false; O.e = 0; O.leaving = false; } S.goal = S.t = t; S.t0 = time - intro * 3600; S.lx = S.ly = S.gx = S.gy = 0; if (S.mixTo) { const u = mats.isl.uniforms; u.uAlb.value = u.uAlb2.value; u.uTint.value.copy(u.uTint2.value); u.uMixT.value = 0; } S.mixTo = 0; envDirty = 1; draw(time, 0); },
     start() { if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ dpr: Q.dpr, steps: U.uSteps.value, t: S.t, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), S, U, KEYS, cam, rekey() { KK = keys(); }, renderer,
   };
   resize(); shadowPass(); setSun(SUN_AZ, SUN_EL); U.uSunE.value.set(...SUN_E); shadowPass(); envPass(); envDirty = 1;
