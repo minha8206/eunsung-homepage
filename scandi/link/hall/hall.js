@@ -12,7 +12,7 @@ const sat = (x) => clamp(x, 0, 1);
 const GLSL_COMMON = /* glsl */`
 precision highp float; precision highp sampler2DShadow;
 uniform vec3 uSunDir, uSunE; uniform mat4 uSunM; uniform sampler2DShadow uShadow; uniform sampler2D uGobo; uniform vec4 uGoboP; uniform vec3 uGoboA, uGoboB;
-uniform float uTime, uLinear, uSteps, uExposure, uSky, uBounce, uWind, uFocus, uLamp, uLift, uStoneK; uniform vec2 uRes;
+uniform float uTime, uLinear, uSteps, uExposure, uSky, uBounce, uWind, uFocus, uLamp, uLift, uStoneK, uTree; uniform vec2 uRes;
 const float PI = 3.14159265;
 float sat01(float x){ return clamp(x, 0., 1.); }
 float ign(vec2 p){ return fract(52.9829189 * fract(dot(p, vec2(.06711056, .00583715)))); }
@@ -111,14 +111,14 @@ void main(){
 const VERT_WIND = /* glsl */`
 vec3 sway(vec3 p, float flex){ float t = uTime; vec3 w = vec3(sin(t * .8 + p.z * 1.1) + .5 * sin(t * 1.9 + p.x * 2.3), .25 * sin(t * 1.3 + p.x * 1.7), sin(t * .63 + p.x * 1.4) * .6 + .4 * sin(t * 2.1 + p.y * 2.)); return p + w * flex * uWind; }`;
 const VERT_BRANCH = /* glsl */`
-in vec4 bp; in vec4 bn; out vec3 vP, vN; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass;
+in vec4 bp; in vec4 bn; out vec3 vP, vN; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass, uTree;
 ${VERT_WIND}
 void main(){ vec3 p = bp.xyz * 4.; p = sway(p, .008 * smoothstep(.4, 3., p.y) * 1.6) + uRoot; vP = p; vN = bn.xyz; gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
 const VERT_LEAF = /* glsl */`
-in vec3 position0; in vec4 lp, ld, ln; out vec3 vP, vN; out float vOcc, vRnd, vK; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass;
+in vec3 position0; in vec4 lp, ld, ln; out vec3 vP, vN; out float vOcc, vRnd, vK; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass, uTree;
 ${VERT_WIND}
 void main(){
-  vec3 c = lp.xyz * 4., D = normalize(ld.xyz), N = normalize(ln.xyz); float l = lp.w * .1, rnd = ld.w; if (uDepthPass < .5) l *= smoothstep(.35, 1.0, distance(cameraPosition, c + uRoot));
+  vec3 c = lp.xyz * 4., D = normalize(ld.xyz), N = normalize(ln.xyz); float l = lp.w * .1, rnd = ld.w; if (uDepthPass < .5) l *= smoothstep(.35, 1.0, distance(cameraPosition, c + uRoot)) * smoothstep(rnd * .5, rnd * .5 + .5, uTree);
   c = sway(c, .008 * smoothstep(.4, 3., c.y) * 1.6); float f = sin(uTime * (2.2 + rnd * 2.) + rnd * 40.) * .22 * uWind; D = normalize(D + N * f); N = normalize(N - D * dot(N, D)); vec3 S = cross(D, N);
   vec3 p = c + D * position0.y * l + S * position0.x * l * .125 + N * position0.z * l * .045 + uRoot; vP = p; vN = normalize(N + S * position0.x * -.35); vOcc = ln.w; vRnd = rnd; vK = position0.y;
   gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.);
@@ -136,6 +136,7 @@ void main(){
 const FRAG_BRANCH = GLSL_COMMON + /* glsl */`
 in vec3 vP, vN; out vec4 o; uniform sampler2D uNoise;
 void main(){
+  if (uTree < .999 && ign(gl_FragCoord.xy + 3.) > uTree) discard;
   vec3 N = normalize(vN); float n = texture(uNoise, vec2(atan(N.x, N.z) * .5, vP.y * 1.3)).b; vec3 alb = mix(vec3(.13, .105, .080), vec3(.36, .31, .25), smoothstep(.3, .75, n));
   float S = shadow(vP + N * .01, ign(gl_FragCoord.xy)); vec3 amb = vec3(1.5, 1.55, 1.6) * uSky * (.25 + .75 * smoothstep(-.6, 1., dot(N, vec3(-.93, .3, .2)))) + vec3(.7, .64, .56) * uBounce;
   o = finish(air(alb * (amb * .8 + uSunE * S * max(dot(N, -uSunDir), 0.)), vP) * (1. - .26 * uFocus));
@@ -221,7 +222,7 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     uSunDir: { value: new THREE.Vector3() }, uSunE: { value: new THREE.Vector3() }, uSunM: { value: new THREE.Matrix4() }, uShadow: { value: sunRT.depthTexture }, uGobo: { value: goboMap }, uGoboP: { value: new THREE.Vector4(0, 0, 5, 5) }, uGoboA: { value: new THREE.Vector3() }, uGoboB: { value: new THREE.Vector3() },
     uTime: { value: 0 }, uLinear: { value: 0 }, uSteps: { value: Q.steps }, uExposure: { value: .68 }, uSky: { value: 1 }, uBounce: { value: 1 }, uWind: { value: reduceMotion ? 0 : 1 }, uRes: { value: new THREE.Vector2(1, 1) },
     uSkyMap: { value: skyMap }, uSunMap: { value: sunMap }, uNoise: { value: noise }, uPlanar: { value: planarRT.texture }, uEnv: { value: envRT.texture }, uBoxMin: { value: new THREE.Vector3(-4, 0, -12.55) }, uBoxMax: { value: new THREE.Vector3(4, 10.4, 12.8) }, uEnvPos: { value: ENV_POS }, uMirror: { value: new THREE.Matrix4() }, uMirrorY: { value: 0 }, uMirrorW: { value: 1 }, uEnvOn: { value: 0 },
-    uRoot: { value: new THREE.Vector3(-2.95, .77, -11.0) }, uFocus: { value: 0 }, uLamp: { value: 1 }, uLift: { value: 0 }, uStoneK: { value: 1 }, uVP: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
+    uRoot: { value: new THREE.Vector3(-2.95, .77, -11.0) }, uFocus: { value: 0 }, uLamp: { value: 1 }, uLift: { value: 0 }, uTree: { value: 1 }, uStoneK: { value: 1 }, uVP: { value: new THREE.Matrix4() }, uDepthPass: { value: 0 },
   };
   const scene = new THREE.Scene(); scene.matrixWorldAutoUpdate = true;
   const P = { floor: [floorT, .26, .05, 1, 1], ground: [null, .9, .02, 0, 1, [.5, .48, .43], 0, -1], env: [envT, .62, .035, 1, .8], plaster: [null, .92, .03, 0, .9, [.80, .785, .76]], WM105: [wm105, .34, .045, 2, .5], isl: [cm104, .36, .045, 0, .4, [.5, .5, .5]], oak: [oakT, .5, .04, 0, .35], glass: [null, .07, .05, 0, 0, [.012, .012, .014]], mark: [null, .5, .04, 0, 0, [.40, .40, .41]], lamp: [null, .36, .5, 0, .1, [.17, .125, .085], 1], steel: [null, .34, .5, 0, .1, [.50, .50, .51], .62], bronze: [null, .36, .5, 0, .1, [.17, .125, .085], 1], ceramic: [null, .5, .04, 0, .9, [.76, .735, .69]], soil: [null, 1, .02, 0, 1, [.085, .065, .05]], glow: [null, 1, 0, 0, 0, [1, 1, 1], 0, 5] };
@@ -337,6 +338,9 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     setSun(SUN_AZ + degToRad((1 - rise) * -21 + (reduceMotion ? 0 : lerp(S.t * 3.2, S.exAz, ease(sat(O.e))) + Math.sin(time * .05) * lerp(1.2, .7, sat(O.e)))), SUN_EL + degToRad((1 - rise) * 9 - S.t * 1.0));
     const amt = (.25 + .75 * sat(S.intro * 2.2)) * cloud; U.uSunE.value.set(SUN_E[0] * amt, SUN_E[1] * amt, SUN_E[2] * amt); U.uBounce.value = .92 * (.55 + .45 * sat(S.intro * 2.2)) * cloud; U.uSky.value = .92;
     U.uStoneK.value += (kTo - U.uStoneK.value) * (dt ? 1 - Math.exp(-dt * 3.5) : 1); orbitStep(dt); place(time); const xf = ease(sat(O.e)); U.uFocus.value = xf; U.uLift.value = 1.5 * xf; U.uLamp.value = lerp(.45, 11, xf); shadowPass(); if (envDirty > 0) { envPass(); envDirty--; }
+    // 나무가 카메라와 아일랜드 사이에 끼면 비켜 준다(잎은 오므라들고 줄기는 옅어진다). 그림자는 그대로 둔다
+    { const c = cam.position, tx = lerp(CENTER[0], O.t[0], xf) - c.x, tz = lerp(CENTER[2], O.t[2], xf) - c.z, D = Math.hypot(tx, tz) || 1, rx = U.uRoot.value.x - c.x, rz = U.uRoot.value.z - c.z, along = (rx * tx + rz * tz) / D, side = Math.abs(rx * tz - rz * tx) / D;
+      const hide = (1 - smoothstep(side, 1.2, 2.1)) * smoothstep(along, -1.0, -.4) * (1 - smoothstep(along, D - .2, D + .9)); U.uTree.value += (1 - hide - U.uTree.value) * (dt ? 1 - Math.exp(-dt * 9) : 1); trunk.visible = leaf.visible = U.uTree.value > .01; }
     // 거울 면은 하나만 쓴다: 바닥 → 단 위 바닥 → (둘러볼 때는) 상판. 바뀔 때는 옅어졌다가 다시 나타난다
     const th = O.e > .45 ? 1.22 : S.t > 1.55 ? .30 : 0; if (M.h !== th) { M.w = dt ? Math.max(0, M.w - dt * 4) : 0; if (M.w <= 0) M.h = th; } if (M.h === th) M.w = dt ? Math.min(1, M.w + dt * 3) : 1; const h = M.h; U.uMirrorY.value = h; U.uMirrorW.value = M.w;
     if (U.uMirrorW.value > 0) { mirror(h); U.uLinear.value = 1; U.uEnvOn.value = 0; const st = U.uPlanar.value; U.uPlanar.value = black; renderer.setRenderTarget(planarRT); renderer.clear(); renderer.render(scene, vcam); renderer.setRenderTarget(null); U.uPlanar.value = st; U.uLinear.value = 0; U.uEnvOn.value = 1; }
