@@ -73,7 +73,7 @@ def fbm(S,seed,pw):
 Image.fromarray((np.stack([fbm(512,3,1.0),fbm(512,4,1.0),fbm(512,5,1.15)],2)*255).astype(np.uint8)).save(OUT+'noise.webp',quality=82); print('noise',os.path.getsize(OUT+'noise.webp')//1024)
 # 돌 사진
 SR=os.path.join(os.path.dirname(os.path.abspath(__file__)),'../../scandi/images/showroom/')
-for c in ['WM105','WM101','CM104','ST107','ST108','ST112','CC102','ST104','ST105','CC101']:
+for c in ['WM105','WM101','CM104','ST107','ST112','CC102','ST104','ST105','CC101']:
     a=Image.open(SR+c+'.webp').convert('RGB'); w,h=a.size; m=int(w*.012); a=a.crop((m,m,w-m,h-m))
     a.resize((1600,800),Image.LANCZOS).save(f'{OUT}{c}.webp',quality=80,method=6); a.resize((800,400),Image.LANCZOS).save(f'{OUT}s/{c}.webp',quality=78,method=6)
 print({f:os.path.getsize(OUT+f)//1024 for f in sorted(os.listdir(OUT)) if f!='s'},{f:os.path.getsize(OUT+'s/'+f)//1024 for f in os.listdir(OUT+'s')})

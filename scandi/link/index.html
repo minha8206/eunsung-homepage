@@ -33,8 +33,8 @@
 <!-- 글꼴: 본문은 Pretendard 하나. 로고만 헤더와 같은 Cormorant Garamond(자체 호스팅) + Noto Serif KR("은성" 두 글자만 받는다). -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin.woff2">
 <link rel="modulepreload" href="/assets/vendor/three-0.160.0.module.min.js">
-<link rel="modulepreload" href="/link/hall/hall.js?v=20261222d">
-<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261222d" media="(max-aspect-ratio:1/1)">
+<link rel="modulepreload" href="/link/hall/hall.js?v=20261222e">
+<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261222e" media="(max-aspect-ratio:1/1)">
 <style>
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 </style>
@@ -161,7 +161,7 @@ h1,h2,p,figure{margin:0}
 <section class="story" id="story">
   <div class="stage" id="stage">
     <canvas id="gl" aria-label="대리석 벽과 아일랜드가 있는 큰 석재 홀의 3D 화면. 화면을 내리면 안으로 들어가고, 손으로 둘러보기를 누르면 아일랜드를 돌려 볼 수 있습니다."></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261222d"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261222d" alt="" decoding="async" fetchpriority="high"></picture>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261222e"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261222e" alt="" decoding="async" fetchpriority="high"></picture>
     <div id="tags" aria-hidden="true"></div>
     <div class="cap hero on"><h1>표면이<br>공간을 결정합니다</h1><p>소재 선별부터 가공, 시공까지 은성이 책임집니다.</p></div>
     <div class="cue" id="cue"><span class="cue-t"><i aria-hidden="true"></i>내리면 안으로 들어갑니다</span><button type="button" class="hand" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11.5V5.2a1.6 1.6 0 0 1 3.2 0v5.3M12.2 10.500V9.300a1.6 1.6 0 0 1 3.2 0v1.900M15.4 11.200v-.6a1.6 1.6 0 0 1 3.2 0v4.200c0 3.4-2.3 5.7-5.6 5.7-2.7 0-4.1-1-5.4-3.100l-2.2-3.700a1.5 1.5 0 0 1 2.5-1.600L9 14.3"/><path d="M4.5 6.500L2.5 8.500l2 2M2.7 8.500h3"/></svg>손으로 둘러보기</button></div>
@@ -293,8 +293,8 @@ const clamp = (x, a, b) => Math.min(b, Math.max(a, x)), ss = (x, a, b) => { x = 
 // 글이 보이는 구간: [나타나기 시작, 다 나타남, 사라지기 시작, 다 사라짐] (단계 0 ~ 3)
 const CAP_AT = [[-2, -1, .10, .30], [.70, .90, 1.16, 1.34], [1.70, 1.90, 2.14, 2.32], [2.70, 2.90, 9, 10]];
 const SEG = 1.15;            // 한 단계에 내리는 양(화면 높이의 몇 배)
-const NAMES = { ST105: '트레버티노 세토소', CC101: '아이보리 콘크리트', WM101: '칼라카타 비앙코', ST104: '베이지 바살트', ST107: '트라몬토', CM104: '다이아몬드 블랙', ST112: '프리미엄 트래버티노', WM105: '카모플라쥬', ST108: '화이트 히말라야', CC102: '콘크리트 크림' };
-const CHIPS = ['CM104', 'WM105', 'WM101', 'ST107', 'ST108', 'ST112', 'CC102', 'ST104'];
+const NAMES = { ST105: '트레버티노 세토소', CC101: '아이보리 콘크리트', WM101: '칼라카타 비앙코', ST104: '베이지 바살트', ST107: '트라몬토', CM104: '다이아몬드 블랙', ST112: '프리미엄 트래버티노', WM105: '카모플라쥬', CC102: '콘크리트 크림' };
+const CHIPS = ['CM104', 'WM105', 'WM101', 'ST107', 'ST112', 'CC102', 'ST104'];
 
 let hall = null, goal = 0;
 function readScroll() {
@@ -389,7 +389,7 @@ function setupHand() {
 
 function noGL() { document.body.classList.add('no-gl'); caps.forEach((el) => el.removeAttribute('style')); topBar.classList.toggle('solid', scrollY > 300); }
 try {
-  const { createHall } = await import('/link/hall/hall.js?v=20261222d');
+  const { createHall } = await import('/link/hall/hall.js?v=20261222e');
   hall = await createHall({ canvas, reduceMotion });
   hall.onFrame = (t) => { showCaps(t); placeTags(t); };
   hall.jump(goal); hall.start(); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('live')));
