@@ -8,7 +8,7 @@ def materials():
     for c in('WM105','WM101','ST107','CC102','ST104','ST112','CM104'): mat('sl'+c,tex=SR+c+'.webp',rough=.35)
     for k in('art','lwall','col','head','bwall'): UVM[k]=dict(swap=False)
     mat('oak',tex=HALL+'/oak.png',rough=.5); mat('wood',tex=HALL+'/oak.png',rough=.5); mat('bwood',tex=HALL+'/oak.png',rough=.45); UVM['oak']=dict(scale=(3.2,1.6),swap=True); UVM['wood']=dict(scale=(3.2,1.6))
-    for k,c,r in [('plaster',(.80,.785,.755),.9),('fabric',(.74,.70,.64),.95),('linen',(.86,.845,.81),.95),('taupe',(.40,.35,.30),.95),('sage',(.36,.38,.33),.95),('rug',(.60,.555,.49),1),('curtain',(.84,.82,.78),.95),('white',(.86,.855,.84),.35),('black',(.012,.012,.014),.1),('char',(.05,.048,.045),.5),('leather',(.33,.19,.11),.55),('pot',(.62,.59,.54),.8),('soil',(.09,.07,.055),1),('lawn',(.17,.22,.09),1),('gravel',(.62,.60,.56),1),('book',(.55,.45,.36),.8),('green',(.14,.20,.08),.7)]: mat(k,c,rough=r)
+    for k,c,r in [('plaster',(.80,.785,.755),.9),('fabric',(.74,.70,.64),.95),('linen',(.86,.845,.81),.95),('taupe',(.40,.35,.30),.95),('sage',(.36,.38,.33),.95),('rug',(.60,.555,.49),1),('curtain',(.84,.82,.78),.95),('white',(.86,.855,.84),.35),('black',(.012,.012,.014),.1),('char',(.05,.048,.045),.5),('leather',(.33,.19,.11),.55),('pot',(.62,.59,.54),.8),('soil',(.09,.07,.055),1),('lawn',(.17,.22,.09),1),('gravel',(.62,.60,.56),1),('book',(.55,.45,.36),.8),('green',(.14,.20,.08),.7),('lemon',(.78,.56,.06),.45),('coffee',(.05,.025,.012),.2),('shade',(.86,.84,.79),.95),('soilbed',(.10,.08,.06),1),('hill',(.12,.15,.07),1)]: mat(k,c,rough=r)
     mat('sign',(.80,.70,.55),rough=.4); mat('bronze',(.17,.125,.085),rough=.36,metal=1); mat('steel',(.55,.55,.56),rough=.3,metal=1); mat('mirror',(.9,.9,.9),rough=.03,metal=1)
     mat('glow',(.9,.9,.9),emit=((1,.84,.64),5)); mat('fire',(.02,.02,.02)); mat('water',(.05,.12,.13),rough=.05)
     p=mat('pane',(1,1,1)); b=next(n for n in p.node_tree.nodes if n.type=='BSDF_PRINCIPLED'); b.inputs['Alpha'].default_value=.04
@@ -36,34 +36,62 @@ def ceiling(x0,x1,y0,y1,z,drop=.22,wd=.7,cove=True,up=.0):
     L,W=x1-x0-2*wd,y1-y0-2*wd
     area((x0+x1)/2,y0+wd-.09,lo+.07,L,.05,L*11,'u'); area((x0+x1)/2,y1-wd+.09,lo+.07,L,.05,L*11,'u'); area(x0+wd-.09,(y0+y1)/2,lo+.07,.05,W,W*11,'u'); area(x1-wd+.09,(y0+y1)/2,lo+.07,.05,W,W*11,'u')
     for a in((x0+wd,x1-wd,y0+wd-.12,y0+wd-.09),(x0+wd,x1-wd,y1-wd+.09,y1-wd+.12),(x0+wd-.12,x0+wd-.09,y0+wd,y1-wd),(x1-wd+.09,x1-wd+.12,y0+wd,y1-wd)): bx(*a,lo+.051,lo+.065,'glow',drop='b')
-def pillow(x,y,z,w,h,t,m,rot=0,lean=18):
-    with at(x,y,z,rot): soft(-w/2,w/2,-t/2,t/2,0,h,m,r=t*.45,puff=.03,mid=4,pinch=.55,tilt=('X',lean))
-def sofa(w,d=1.0,m='fabric',arms=True,seats=3,legs=True,pil=('linen','taupe'),seed=0):
-    """앞은 -y. 원점은 가운데 바닥"""
-    a=.20 if arms else 0; r=random.Random(seed)
-    bx(-w/2+.04,w/2-.04,-d/2+.06,d/2-.04,.05,.10,'char'); soft(-w/2,w/2,-d/2,d/2,.10,.27,m,r=.04)
-    sw=(w-2*a)/seats
-    for i in range(seats): soft(-w/2+a+sw*i+.004,-w/2+a+sw*(i+1)-.004,-d/2-.01,d/2-.24,.27,.45,m,r=.055,puff=.022,mid=4)
-    soft(-w/2,w/2,d/2-.23,d/2,.26,.70,m,r=.06)
-    for i in range(seats): soft(-w/2+a+sw*i+.01,-w/2+a+sw*(i+1)-.01,d/2-.42,d/2-.20,.44,.80,m,r=.075,puff=.03,mid=4,tilt=('X',-9))
+def pillow(x,y,z,w,h,t,m,rot=0,lean=18,seed=0):
+    with at(x,y,z,rot): soft(-w/2,w/2,-t/2,t/2,0,h,m,r=t*.45,puff=.03,mid=7,pinch=.62,tilt=('X',lean),wr=.007,pipe=m,seed=seed+x*3)
+def throw(w,m,seed=0,hang=(.34,.42),top=.62,arm=.20):
+    """팔걸이에 걸친 담요. 원점은 팔걸이 가운데 위, 폭은 y 방향"""
+    import mathutils; bm=bmesh.new(); L=[]; n=44; k=20
+    prof=[(-arm/2-.014,top-hang[0]+(hang[0]-.05)*i/11) for i in range(12)]+[(-arm/2-.014+(1-math.cos(t))*.06,top-.05+math.sin(t)*.062) for t in [math.pi/2*i/5 for i in range(1,6)]]+[(-arm/2+.046+(arm-.092)*i/4,top+.012) for i in range(1,4)]+[(arm/2+.014-(1-math.cos(t))*.06,top-.05+math.sin(t)*.062) for t in [math.pi/2*i/5 for i in range(5,0,-1)]]+[(arm/2+.014,top-.05-(hang[1]-.05)*i/13) for i in range(14)]
+    for j,(px,pz) in enumerate(prof):
+        row=[]
+        for i in range(k+1):
+            y=(i/k-.5)*w; dn=max(0,top-pz-.02)/.4; f=math.sin(y*46+seed)*.010+math.sin(y*23+1.7*seed)*.012; o=(f+.012)*dn*(-1 if px<0 else 1); y2=y*(1-.10*dn)+math.sin(pz*9+seed)*.006; row.append(bm.verts.new((px+o,y2,pz+.004*math.sin(y*17+j))))
+        L.append(row)
+    for a_,b_ in zip(L,L[1:]):
+        for i in range(k): bm.faces.new((a_[i],b_[i],b_[i+1],a_[i+1]))
+    bm.normal_update(); boxuv(bm); return fin('throw',bm,m,True)
+def sofa(w,d=1.0,m='fabric',arms=True,seats=3,legs=True,pil=('linen','taupe'),seed=0,blanket=None):
+    """앞은 -y. 원점은 가운데 바닥. 덩어리끼리 같은 면에서 겹치지 않게 조금씩 물린다"""
+    a=.22 if arms else 0; r=random.Random(seed)
+    bx(-w/2+.05,w/2-.05,-d/2+.07,d/2-.05,.04,.105,'char'); soft(-w/2+.006,w/2-.006,-d/2+.006,d/2-.006,.10,.272,m,r=.035,mid=6,wr=.0022,pipe=m)
+    sw=(w-2*a-.012)/seats
+    for i in range(seats): x=-w/2+a+.006+sw*i; soft(x+.003,x+sw-.003,-d/2-.012,d/2-.245,.276,.462,m,r=.058,puff=.026,mid=8,wr=.0065,pipe=m,seed=seed+i)
+    soft(-w/2+a+.004,w/2-a-.004,d/2-.235,d/2-.004,.262,.70,m,r=.06,mid=8,wr=.003)
+    for i in range(seats): x=-w/2+a+.006+sw*i; soft(x+.008,x+sw-.008,d/2-.425,d/2-.205,.445,.815,m,r=.08,puff=.034,mid=8,tilt=('X',-9),wr=.009,pipe=m,seed=seed+i+9)
     if arms:
-        for s in(-1,1): soft(min(s*w/2,s*(w/2-a)),max(s*w/2,s*(w/2-a)),-d/2,d/2,.26,.62,m,r=.055)
-    for i,c in enumerate(pil): s=-1 if i%2 else 1; pillow(s*(w/2-a-.30-.10*(i//2)),d/2-.46-.07*(i//2),.46,.48,.44,.15,c,rot=s*-12+r.uniform(-4,4),lean=-20)
+        for s in(-1,1): soft(min(s*w/2,s*(w/2-a)),max(s*w/2,s*(w/2-a)),-d/2,d/2,.262,.64,m,r=.06,puff=.006,mid=7,wr=.0035,pipe=None)
+    for i,c in enumerate(pil): s=-1 if i%2 else 1; pillow(s*(w/2-a-.30-.11*(i//2)),d/2-.47-.08*(i//2),.47,.50,.46,.17,c,rot=s*-12+r.uniform(-5,5),lean=-20,seed=seed+i)
+    if blanket:
+        with at(-(w/2-a/2),-.06,0): throw(.52,blanket,seed,top=.645,arm=a)
 def armchair(m='taupe',base='bronze'):
-    shell(.40,118,.30,.76,.56,.07,m,sy=.98); soft(-.35,.35,-.42,.30,.26,.44,m,r=.06,puff=.02)
-    cyl(0,0,0,.02,.26,base,28); cyl(0,0,.02,.27,.035,base,12); pillow(0,.20,.44,.44,.34,.13,'linen',lean=-16)
+    shell(.40,116,.30,.76,.56,.075,m,sy=.98); soft(-.345,.345,-.42,.315,.27,.45,m,r=.06,puff=.022,mid=7,wr=.005,pipe=m,fit=(.366,.98))
+    cyl(0,0,0,.018,.26,base,48); cyl(0,0,.018,.28,.035,base,16); pillow(0,.19,.45,.44,.34,.14,'linen',lean=-16)
 def chair(m='linen',leg='char'):
-    shell(.255,112,.40,.78,.62,.035,m,n=20,k=4,sy=.95); soft(-.23,.23,-.25,.21,.41,.475,m,r=.03,puff=.008,mid=2)
+    shell(.255,110,.40,.78,.62,.036,m,n=26,k=5,sy=.95); soft(-.225,.225,-.25,.215,.412,.478,m,r=.03,puff=.010,mid=5,wr=.002,fit=(.238,.95))
     for sx in(-1,1):
-        for sy in(-1,1): tube([(sx*.17,sy*.16-.01,.42),(sx*.215,sy*.21-.01,0)],.0115,leg,8)
+        for sy in(-1,1): tube([(sx*.17,sy*.16-.01,.42),(sx*.215,sy*.21-.01,0)],.0115,leg,10)
+def cup(x,y,z,m='white',rot=0,sau=True):
+    if sau: lathe(x,y,z,[(0,0),(.045,0),(.072,.010),(.070,.012),(.045,.004),(0,.004)],m,40)
+    z+=.006; lathe(x,y,z,[(0,0),(.024,0),(.034,.020),(.038,.055),(.036,.055),(.031,.022),(0,.012)],m,40); disc(x,y,z+.044,.0355,'coffee',32); a=math.radians(rot); c=Vector((math.cos(a),math.sin(a),0)); tube([Vector((x,y,z+.046))+c*.036,Vector((x,y,z+.048))+c*.056,Vector((x,y,z+.034))+c*.062,Vector((x,y,z+.020))+c*.050,Vector((x,y,z+.018))+c*.033],.0032,m,8)
+def plate(x,y,z,r=.135,m='white'): lathe(x,y,z,[(0,0),(r*.55,0),(r*.66,.004),(r*.97,.016),(r,.0185),(r*.985,.021),(r*.66,.009),(r*.55,.0055),(0,.005)],m,64)
+def lemons(x,y,z,n=7,seed=1,m='lemon'):
+    r=random.Random(seed)
+    for i in range(n):
+        a=i*2.4; q=.075*math.sqrt(i/n)+.004; zz=z+.036+(.045 if i>=5 else 0); X,Y=x+q*math.cos(a)*(.5 if i>=5 else 1),y+q*math.sin(a)*(.5 if i>=5 else 1)
+        with at(X,Y,zz,r.uniform(0,360)): 
+            bm=bmesh.new(); bmesh.ops.create_uvsphere(bm,u_segments=20,v_segments=14,radius=.031)
+            for v in bm.verts: v.co.x*=1.22; v.co.x+=.012*(1 if v.co.x>0 else -1)*max(0,abs(v.co.x)/.038-.82)*3
+            boxuv(bm); fin('lemon',bm,m,True)
 def stool(m='leather'):
-    shell(.215,100,.66,.88,.74,.03,m,n=18,k=3,sy=.95); soft(-.20,.20,-.21,.18,.645,.70,m,r=.026,puff=.006,mid=2)
+    shell(.215,100,.655,.88,.74,.032,m,n=24,k=4,sy=.95); soft(-.198,.198,-.21,.185,.645,.702,m,r=.026,puff=.008,mid=5,wr=.0015,fit=(.200,.95))
     for sx in(-1,1):
         for sy in(-1,1): tube([(sx*.14,sy*.13,.65),(sx*.20,sy*.20,0)],.011,'bronze',8)
     tube([(-.175,-.175,.24),(.175,-.175,.24),(.175,.175,.24),(-.175,.175,.24)],.008,'bronze',8,close=True)
 def vase(x,y,z,s=1,m='white',k=0):
     P=[[(0,0),(.055,0),(.10,.05),(.115,.13),(.085,.22),(.045,.27),(.052,.30),(.044,.30),(.036,.27),(0,.24)],[(0,0),(.05,0),(.06,.02),(.062,.34),(.055,.35),(.05,.34),(.048,.05),(0,.05)],[(0,0),(.09,0),(.16,.05),(.18,.09),(.172,.09),(.15,.055),(0,.02)]][k]
-    lathe(x,y,z,[(a*s,b*s) for a,b in P],m,28)
+    P2=[P[0]]
+    for p_,q_ in zip(P,P[1:]): P2+=[((p_[0]*2+q_[0])/3,(p_[1]*2+q_[1])/3),((p_[0]+q_[0]*2)/3,(p_[1]+q_[1]*2)/3)]     # 윤곽을 한 번 더 둥글린다
+    P2.append(P[-1]); lathe(x,y,z,[(a*s,b*s) for a,b in P2],m,48 if s>.85 else 30)
 def books(x,y,z,rot=0,n=3,seed=0):
     r=random.Random(seed); h=z
     for i in range(n):
@@ -79,7 +107,7 @@ def branch(x,y,z,seed=0,h=.7,n=7):
             t=.35+.65*j/8; q=Vector(p[1]).lerp(Vector(p[2]),(t-.35)/.65); d=Vector((r.uniform(-1,1),r.uniform(-1,1),r.uniform(-.2,.8))).normalized(); e=d.cross(Vector((0,0,1))).normalized()*.014; l=.065
             bm=bmesh.new(); v=[bm.verts.new(q),bm.verts.new(q+d*l*.5+e),bm.verts.new(q+d*l),bm.verts.new(q+d*l*.5-e)]; bm.faces.new(v); boxuv(bm); fin('lf',bm,'green')
 def lamp_floor(x,y,h=1.55):
-    cyl(x,y,0,.02,.15,'bronze',24); cyl(x,y,.02,h-.05,.011,'bronze',10); lathe(x,y,h-.28,[(.16,0),(.20,.0),(.155,.26),(.145,.26),(.155,.01)],'linen',28); disc(x,y,h-.27,.12,'glow',20); pt(x,y,h-.36,26,.06); pt(x,y,h+.06,12,.05)
+    cyl(x,y,0,.02,.15,'bronze',24); cyl(x,y,.02,h-.05,.011,'bronze',10); lathe(x,y,h-.28,[(.16,0),(.20,.0),(.155,.26),(.150,.262),(.145,.26),(.155,.01)],'shade',56); disc(x,y,h-.27,.12,'glow',20); pt(x,y,h-.36,26,.06); pt(x,y,h+.06,12,.05)
 def pendant(x,y,z,top,m='bronze',r=.07,h=.26,e=20):
     cyl(x,y,z+h,top,.004,'char',6); cyl(x,y,z,z+h,r,m,20); disc(x,y,z-.002,r*.8,'glow',18); spot(x,y,z-.03,x,y,0,e,80)
 # ───────────────────────── 거실
@@ -99,17 +127,17 @@ def living():
     bx(-4.8,4.8,10.25,10.75,.20,.36,'art',bevel=.003,uv=dict(scale=(3.2,1.6),off=(1.6,0))); bx(-4.7,4.7,10.4,10.75,.0,.2,'char'); bx(-4.7,4.7,10.42,10.44,.17,.19,'glow'); area(0,10.36,.185,9.3,.05,30,'d')
     # 아트월 양옆
     wall('y',11.1,11.4,-7.2,7.2,0,H,'plaster',holes=[(4.95,6.75,0,2.9)]); 
-    for a,b in((4.87,4.95),(6.75,6.83)): bx(a,b,11.04,11.46,0,2.98,'bronze')
-    bx(4.87,6.83,11.04,11.46,2.9,2.98,'bronze')
+    for a,b in((4.87,4.962),(6.738,6.83)): bx(a,b,11.04,11.46,0,2.89,'bronze')
+    bx(4.868,6.832,11.038,11.462,2.888,2.98,'bronze')
     # 서쪽: 주방으로 넓게 트고 위는 나무 벽
     wall('x',-7.2,-7.0,0,11.1,0,H,'plaster',holes=[(.5,8.6,0,3.0)])
     n=9
     for i in range(n): a=.5+8.1*i/n; bx(-7.0,-6.955,a+.012,a+8.1/n-.012,3.12,6.14,'oak',bevel=.003,uv=dict(scale=(3.2,1.6),swap=True,off=(i*.37,i*.9)))
     bx(-7.0,-6.985,.5,8.6,3.1,6.16,'char')
-    bx(-7.26,-6.94,.42,.5,0,3.06,'bronze'); bx(-7.26,-6.94,8.6,8.68,0,3.06,'bronze'); bx(-7.26,-6.94,.42,8.68,3.0,3.06,'bronze')
+    bx(-7.26,-6.94,.42,.512,0,2.99,'bronze'); bx(-7.26,-6.94,8.588,8.68,0,2.99,'bronze'); bx(-7.262,-6.938,.418,8.682,2.988,3.06,'bronze')
     # 동쪽: 떠 있는 세라믹 계단과 2층 복도
     wall('x',7.0,7.2,0,11.1,0,H,'plaster',holes=[(.6,3.0,0,2.7),(1.4,10.3,3.4,6.0)])
-    bx(6.94,7.26,.52,.6,0,2.78,'bronze'); bx(6.94,7.26,3.0,3.08,0,2.78,'bronze'); bx(6.94,7.26,.52,3.08,2.7,2.78,'bronze')
+    bx(6.94,7.26,.52,.612,0,2.69,'bronze'); bx(6.94,7.26,2.988,3.08,0,2.69,'bronze'); bx(6.938,7.262,.518,3.082,2.688,2.78,'bronze')
     N=20; rise=3.4/N; go=.285; y0=9.15
     for i in range(1,N):
         y=y0-go*i; z=rise*i; bx(5.72,7.0,y-.02,y+go+.03,z-.07,z,'stair',bevel=.003,uv=dict(scale=(3.2,1.6),off=(i*.31,i*.23))); bx(5.85,6.95,y+.06,y+.075,z-.074,z-.068,'glow')
@@ -138,13 +166,13 @@ def living():
         for k in range(8): a=k*.785; pt(x+R*math.cos(a),y+R*math.sin(a),z-.06,R*15,.05)
     bx(-7.2,10.1,-1.7,11.4,H+.33,H+.36,'plaster',drop='lrnf'); bx(-7.0,7.0,.02,.10,H-.26,H,'bronze')     # 지붕 · 창 위 가로대
     # 가구
-    bx(-3.6,3.6,3.0,8.7,.0,.016,'rug',drop='b')
-    with at(0,3.35,0,180): sofa(4.4,1.08,'linen',seats=4,pil=('taupe','fabric','fabric','sage'),seed=1)
-    with at(-3.35,6.1,0,90): sofa(2.7,1.0,'fabric',seats=2,pil=('linen','taupe'),seed=2)
+    bx(-3.6,3.6,3.0,8.7,.0,.016,'rug',drop='b',bevel=.004)
+    with at(0,3.35,0,180): sofa(4.4,1.08,'linen',seats=4,pil=('taupe','fabric','fabric','sage'),seed=1,blanket='taupe')
+    with at(-3.35,6.1,0,90): sofa(2.7,1.0,'fabric',seats=2,pil=('linen','taupe'),seed=2,blanket='sage')
     with at(2.95,5.35,0,-68): armchair('leather')
     with at(3.05,7.05,0,-104): armchair('leather')
     for a in((-1.35,.55,5.15,6.45,.30,.34),(.35,1.55,5.85,7.05,.40,.44)): bx(a[0],a[1],a[2],a[3],a[4]-.0,a[5],'ctab',bevel=.004,uv=dict(scale=(3.2,1.6),off=(1.2,.4))); bx(a[0]+.16,a[1]-.16,a[2]+.16,a[3]-.16,.016,a[4],'ctab',uv=dict(scale=(3.2,1.6),off=(1.2,.4)))
-    books(-1.0,5.55,.34,20,3,1); vase(-.25,6.0,.34,1.0,'white',2); vase(1.1,6.4,.44,1.1,'pot',0); branch(1.1,6.4,.72,3,.75)
+    books(-1.0,5.55,.34,20,3,1); cup(-.62,5.42,.34,'white',40); cup(3.05,6.08,.525,'white',200); vase(-.25,6.0,.34,1.0,'white',2); vase(1.1,6.4,.44,1.1,'pot',0); branch(1.1,6.4,.72,3,.75)
     cyl(3.15,6.2,.016,.50,.03,'bronze',12); cyl(3.15,6.2,.50,.525,.22,'ctab',32); vase(3.15,6.2,.525,.6,'white',1)
     bx(-1.9,1.9,2.42,2.76,.72,.76,'ctab',bevel=.003); 
     for x in(-1.7,1.7): bx(x-.03,x+.03,2.44,2.74,0,.72,'bronze')
@@ -186,7 +214,7 @@ def kitchen():
     bx(cx0-.01,cx1+.01,cy0-.01,cy1+.01,.68,.69,'steel'); [bx(*q,.69,.905,'steel') for q in((cx0-.012,cx0,cy0,cy1),(cx1,cx1+.012,cy0,cy1),(cx0,cx1,cy0-.012,cy0),(cx0,cx1,cy1,cy1+.012))]
     tube([(-12.35,6.30,.92),(-12.35,6.30,1.28),(-12.35,6.285,1.345),(-12.35,6.23,1.37),(-12.35,6.02,1.37),(-12.35,5.985,1.345),(-12.35,5.98,1.29)],.0125,'bronze',12,up=(1,0,0)); cyl(-12.35,6.30,.92,.93,.026,'bronze',20); tube([(-12.33,6.30,1.0),(-12.27,6.30,1.02)],.006,'bronze',8)
     bx(-11.35,-10.55,5.62,6.14,.918,.924,'black',bevel=.002)
-    vase(-10.15,5.8,.92,1.0,'white',2); vase(-13.45,5.8,.92,.95,'char',0); branch(-13.45,5.8,1.18,5,.6,6)
+    lathe(-10.15,5.8,.92,[(0,0),(.06,0),(.13,.035),(.175,.085),(.171,.088),(.125,.042),(.055,.010),(0,.010)],'white',64); lemons(-10.15,5.8,.932,8,3); cup(-10.72,6.28,.92,'white',120); vase(-13.45,5.8,.92,.95,'char',0); branch(-13.45,5.8,1.18,5,.6,6)
     for i in range(4):
         with at(-13.25+i*.9,5.02,0,180+(-8,5,-4,9)[i]): stool()
     # 아일랜드 위 긴 조명
@@ -202,7 +230,7 @@ def kitchen():
     vase(-13.2,2.35,.75,1.35,'white',0); branch(-13.2,2.35,1.12,11,.8,9)
     for i in range(4):
         x=TX0+.52+i*.92
-        for y in(2.02,2.68): cyl(x,y,.75,.757,.135,'white',28)
+        for y in(2.02,2.68): plate(x,y,.75)
     for i,x in enumerate((-14.4,-13.8,-13.2,-12.6,-12.0)): pendant(x,2.35,1.72+(.0,.14,-.06,.10,.02)[i],3.2,'bronze',r=.045,h=.34,e=24)
     for x in(-17.6,-15.6,-13.0,-10.4,-8.2):
         for y in(.55,8.05): down(x,y,H,16)
@@ -214,8 +242,8 @@ def bedroom():
     H=3.0; X0,X1=7.2,16.0
     bx(X0,X1,0,8.0,-.05,0,'bwood',drop='blrnf',uv=dict(scale=(3.2,1.6)))
     wall('y',8.0,8.2,X0,X1,0,H+.3,'plaster'); wall('x',X1,X1+.2,0,8.0,0,H+.5,'plaster',holes=[(.6,2.5,0,2.6)])
-    for a,b in((.52,.6),(2.5,2.58)): bx(X1-.05,X1+.25,a,b,0,2.68,'bronze')
-    bx(X1-.05,X1+.25,.52,2.58,2.6,2.68,'bronze')
+    for a,b in((.52,.612),(2.488,2.58)): bx(X1-.05,X1+.25,a,b,0,2.59,'bronze')
+    bx(X1-.052,X1+.252,.518,2.582,2.588,2.68,'bronze')
     glazing('y',0,X0,X1,0,H,1.76,d=.12); bx(X0,X1+.2,-1.4,.1,H,H+.5,'plaster'); ceiling(X0,X1,0,8.0,H-.0,drop=.22,wd=.7)
     # 머리맡 세라믹 벽
     bx(8.6,15.0,7.86,7.93,0,2.96,'head',uv=dict(scale=(3.2,1.6),off=(-8.6-.0,.0))); bx(8.5,15.1,7.93,8.0,0,2.98,'char',drop='f')
@@ -226,15 +254,15 @@ def bedroom():
         for i in range(n): c=a+(b-a)*(i+.5)/n; bx(c-.03,c+.03,7.93,7.985,0,2.98,'oak',uv=dict(scale=(3.2,1.6),swap=True,off=(i*.2,i*.3)))
         bx(a,b,7.985,8.0,0,2.98,'char',drop='f')
     C=11.8
-    soft(C-2.1,C+2.1,7.62,7.86,.18,1.08,'taupe',r=.05,mid=5)
-    bx(C-1.18,C+1.18,5.35,7.65,.06,.26,'wood',bevel=.004); soft(C-1.05,C+1.05,5.45,7.62,.26,.50,'linen',r=.06); soft(C-1.10,C+1.10,5.40,6.95,.46,.60,'linen',r=.065,puff=.018,mid=6); soft(C-1.12,C+1.12,5.40,6.05,.57,.635,'taupe',r=.03,puff=.01,mid=6)
+    [soft(C-2.1+1.05*i+.007,C-2.1+1.05*(i+1)-.007,7.625,7.855,.18,1.08,'taupe',r=.045,puff=.012,mid=7,wr=.003,pipe='taupe',seed=i) for i in range(4)]
+    bx(C-1.18,C+1.18,5.35,7.65,.06,.26,'wood',bevel=.004); soft(C-1.05,C+1.05,5.45,7.62,.262,.50,'linen',r=.06,mid=8,wr=.002,pipe='linen'); soft(C-1.10,C+1.10,5.392,6.95,.455,.60,'linen',r=.065,puff=.022,mid=16,wr=.014,seed=4); soft(C-1.125,C+1.125,5.378,6.05,.572,.640,'taupe',r=.03,puff=.012,mid=16,wr=.009,seed=7)
     for sx in(-1,1): pillow(C+sx*.52,7.34,.50,.80,.50,.20,'linen',lean=-24); pillow(C+sx*.50,7.12,.52,.66,.46,.17,'fabric',lean=-28)
     pillow(C,6.95,.53,.62,.32,.13,'sage',lean=-32)
     for sx in(-1,1):
         x=C+sx*1.62; bx(x-.32,x+.32,7.18,7.62,.24,.56,'head',bevel=.003,uv=dict(scale=(3.2,1.6),off=(x,0))); cyl(x+sx*.05,7.42,1.02,3.05,.004,'char',6); lathe(x+sx*.05,7.42,.80,[(0,.0),(.055,.01),(.095,.06),(.105,.115),(.09,.17),(.05,.21),(.012,.225)],'glow',22); pt(x+sx*.05,7.42,.70,14,.09); pt(x+sx*.05,7.42,1.12,8,.09)
         books(x-sx*.12,7.4,.56,10,2,3) if sx<0 else vase(x-.12,7.38,.56,.55,'white',1)
     bx(C-1.9,C+1.9,3.6,7.0,.0,.016,'rug',drop='b')
-    soft(C-.85,C+.85,4.62,5.12,.16,.44,'fabric',r=.05,puff=.012,mid=5); [bx(C+s*.7-.02,C+s*.7+.02,4.68,5.06,0,.17,'bronze') for s in(-1,1)]
+    soft(C-.85,C+.85,4.62,5.12,.16,.44,'fabric',r=.05,puff=.016,mid=10,wr=.004,pipe='fabric'); [bx(C+s*.7-.02,C+s*.7+.02,4.68,5.06,0,.17,'bronze') for s in(-1,1)]
     with at(9.2,2.9,0,150): armchair('fabric')
     with at(10.75,2.7,0,-150): armchair('fabric')
     cyl(9.98,2.55,.0,.42,.05,'bronze',14); cyl(9.98,2.55,.42,.45,.27,'head',36); vase(9.98,2.55,.45,.8,'white',2); lamp_floor(8.35,3.55,1.6)
@@ -332,8 +360,14 @@ def outside():
     # 수영장
     px0,px1,py0,py1=-7.0,7.0,-11.4,-4.2
     bx(px0-.45,px1+.45,py1,-3.4,-.12,-.02,'terr',drop='b'); bx(px0-.45,px0,py0,py1,-.12,-.02,'terr',drop='b'); bx(px1,px1+.45,py0,py1,-.12,-.02,'terr',drop='b')
-    bx(px0,px1,py0,py1,-.075,-.07,'water',drop='blrnf')
-    for a in((-24,px0-.45,-12.0,-3.4),(px1+.45,28,-12.0,-3.4),(-24,-21,-3.4,9.2),(25,28,-3.4,8.2)): bx(*a,-.10,-.04,'lawn',drop='b')
+    bx(px0,px1,py0,py1,-.075,-.07,'water',drop='blrnf'); bx(px0-.45,px1+.45,py0-.28,py0,-.9,-.075,'terr',drop='b')
+    for a in((-27,px0-.45,-14.5,-3.72),(px1+.45,31,-14.5,-3.72),(-27,-21,-3.4,9.2),(25,31,-3.4,8.2)): bx(*a,-.10,-.04,'lawn',drop='b')
+    for a in((-27,px0-.45,-3.72,-3.4),(px1+.45,31,-3.72,-3.4)): bx(*a,-.10,-.05,'gravel',drop='b')
+    # 잔디 끝부터 바다 쪽으로 떨어지는 언덕
+    for x0,x1,y0,z0 in((-70,px0-.45,-14.5,-.06),(px0-.45,px1+.45,py0-.28,-.75),(px1+.45,70,-14.5,-.06)):
+        bm=bmesh.new(); n=10; L=[[bm.verts.new((x,y0-26*(j/n)**1.0,z0-20*(j/n)**1.35)) for x in(x0,x1)] for j in range(n+1)]
+        for p,q in zip(L,L[1:]): bm.faces.new((p[0],q[0],q[1],p[1]))
+        bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); [bmesh.ops.reverse_faces(bm,faces=[f]) for f in bm.faces[:] if f.normal.z<0]; boxuv(bm); fin('hill',bm,'hill',False)
     # 뒤뜰: 자갈 마당과 낮은 담
     for s in(-1,1):
         a,b=(-13.6,-7.2) if s<0 else (7.2,13.6); y=9.2 if s<0 else 8.2; bx(a,b,y,21,-.10,-.03,'gravel',drop='b'); c=a if s<0 else b
@@ -341,7 +375,7 @@ def outside():
         for k in range(5): bx(a+.9,b-.6,11.6+k*1.6,12.6+k*1.6,-.04,.0,'terr',bevel=.003) if 0 else None
     for x in(-4.6,-2.9): 
         with at(x+9.0+2.4,-2.2,0,0): bx(-.35,.35,-.95,.95,.18,.24,'wood',bevel=.01); soft(-.34,.34,-.95,.55,.24,.33,'linen',r=.035); soft(-.34,.34,.45,1.0,.30,.39,'linen',r=.035,tilt=('X',34)); [bx(sx*.28-.02,sx*.28+.02,sy*.8-.02,sy*.8+.02,0,.18,'bronze') for sx in(-1,1) for sy in(-1,1)]
-    for x in(-9.6,9.8): bx(x-.85,x+.85,-3.1,-1.5,-.02,.42,'terr',bevel=.004); bx(x-.75,x+.75,-3.0,-1.6,.36,.40,'soil')
+    for x in(-9.6,9.8): bx(x-.85,x+.85,-3.1,-1.5,-.02,.42,'terr',bevel=.004); bx(x-.78,x+.78,-3.03,-1.57,.36,.424,'soil',drop='b')
 TREES=[(-6.0,9.75,.56,.92,0),(-9.6,-2.3,.40,1.25,1),(9.8,-2.3,.40,1.2,2),(-18.3,5.6,.38,.52,3),(22.35,1.0,.36,.50,4),(-10.6,13.6,-.03,1.35,5),(10.6,14.2,-.03,1.35,6),(-10.2,18.2,-.03,1.15,7),(10.2,18.4,-.03,1.2,8),(-15.5,-7.0,-.04,1.45,9),(15.5,-7.4,-.04,1.4,10),(-6.2,12.5,.5,.7,11),(6.2,12.5,.5,.7,12)]
 def tree_preview():
     t=np.load(HALL+'/tree.npz')
@@ -356,7 +390,7 @@ def house(): living(); kitchen(); bedroom(); bath(); lobby(); outside()
 def lights(sky=1.,sun=1.,lamp=0.):
     sc=bpy.context.scene
     if sun:
-        l=bpy.data.lights.new('sun','SUN'); l.energy=sun*36; l.angle=math.radians(.6); l.color=(1,.90,.77); o=bpy.data.objects.new('sun',l); o.rotation_euler=SUN.to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o)
+        l=bpy.data.lights.new('sun','SUN'); l.energy=sun*40; l.angle=math.radians(.6); l.color=(1,.90,.77); o=bpy.data.objects.new('sun',l); o.rotation_euler=SUN.to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(o)
     if lamp:
         rot={'d':(0,0,0),'u':(math.pi,0,0),'n':(-math.pi/2,0,0),'l':(math.pi/2,0,math.pi/2),'r':(math.pi/2,0,-math.pi/2)}
         for k,p,a,e,b,w in LAMPS:
@@ -375,9 +409,9 @@ def lights(sky=1.,sun=1.,lamp=0.):
             if ax=='y': o.location=((a0+a1)/2,p-.12,(z0+z1)/2); o.rotation_euler=(math.pi/2,0,math.pi)     # 안쪽(+y)을 본다
             else: s=1 if (p<-15 or (p<0 and p>-8)) else -1; o.location=(p-s*.12,(a0+a1)/2,(z0+z1)/2); o.rotation_euler=(math.pi/2,0,s*-math.pi/2 if False else (math.pi/2+math.pi if s>0 else math.pi/2))
     w=bpy.data.worlds.new('w'); sc.world=w; nt=w.node_tree; bg=next(n for n in nt.nodes if n.type=='BACKGROUND')
-    # 하늘: 위는 푸르고 지평선은 밝다. 아래쪽은 땅에서 되비친 빛
-    tc=nt.nodes.new('ShaderNodeTexCoord'); sp=nt.nodes.new('ShaderNodeSeparateXYZ'); mr=nt.nodes.new('ShaderNodeMapRange'); cr=nt.nodes.new('ShaderNodeValToRGB'); nt.links.new(tc.outputs['Generated'],sp.inputs[0]); nt.links.new(sp.outputs['Z'],mr.inputs['Value']); mr.inputs['From Min'].default_value=-1; nt.links.new(mr.outputs[0],cr.inputs[0]); e=cr.color_ramp.elements; e[0].position=.0; e[0].color=(.30,.31,.27,1); e[1].position=1; e[1].color=(.52,.68,.95,1); q=e.new(.49); q.color=(.42,.43,.38,1); q=e.new(.515); q.color=(1.15,1.12,1.06,1); q=e.new(.68); q.color=(.78,.88,1.0,1); nt.links.new(cr.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=sky*5.2
-VIEW=dict(  # 이름: (x,y,z, 바라보는 방향도(0=+y, 90=+x), 위아래, 가로 화각)
+    if os.path.exists(HERE+'/tx/sky_day.hdr'): e=nt.nodes.new('ShaderNodeTexEnvironment'); e.image=bpy.data.images.load(HERE+'/tx/sky_day.hdr',check_existing=True); nt.links.new(e.outputs[0],bg.inputs[0]); bg.inputs[1].default_value=sky
+    else: bg.inputs[0].default_value=(.8,.88,1,1); bg.inputs[1].default_value=sky*4.6
+VIEW=dict(sofaC=(-4.9,1.7,1.35,30,-14,60),chairC=(-10.9,3.9,1.35,-118,-18,58),bedC=(14.2,3.9,1.5,-42,-14,60),armC=(1.2,6.9,1.3,100,-16,55),  # 이름: (x,y,z, 바라보는 방향도(0=+y, 90=+x), 위아래, 가로 화각)
     living=(-5.6,1.1,1.6,35,4,82),living2=(2.8,1.0,1.6,-12,6,80),livingS=(3.6,9.6,1.6,200,4,84),kitchen=(-7.8,1.0,1.6,-58,-3,80),kitchen2=(-17.8,3.9,1.6,75,-4,80),dining=(-9.0,4.3,1.6,-112,-6,78),
     bed=(8.6,1.0,1.55,40,-3,80),bed2=(14.9,6.6,1.55,222,-3,80),bath=(16.9,1.6,1.55,40,-3,82),bath2=(21.6,6.8,1.55,222,-6,82),lobby=(0,12.2,1.6,0,3,84),lobby2=(-1.5,16.9,1.6,186,2,84),lobbyE=(6.0,11.9,1.6,-38,3,84),pool=(-6,-9.5,2.2,24,4,78),enf=(-18.4,1.3,1.6,88,0,70))
 def render(name,spp=48,res=(1200,750),exp=-1.6):

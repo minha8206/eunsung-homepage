@@ -71,11 +71,11 @@ def wall(axis,p0,p1,a0,a1,z0,z1,m,holes=(),side=None):
         hs=sorted([(h[2],h[3]) for h in holes if h[0]<=a+1e-6 and h[1]>=b-1e-6]); z=z0
         for za,zb in hs: put(a,b,z,za); z=zb
         put(a,b,z,z1)
-def cyl(x,y,z0,z1,r,m,seg=24,r2=None,cap=True):
+def cyl(x,y,z0,z1,r,m,seg=36,r2=None,cap=True):
     bm=bmesh.new(); bmesh.ops.create_cone(bm,cap_ends=cap,segments=seg,radius1=r,radius2=r if r2 is None else r2,depth=z1-z0)
     for v in bm.verts: v.co+=Vector((x,y,(z0+z1)/2))
     boxuv(bm,**UVM.get(m,{})); return fin('cyl',bm,m,lambda p:len(p.vertices)==4)
-def lathe(x,y,z,prof,m,seg=36,sx=1,sy=1):
+def lathe(x,y,z,prof,m,seg=56,sx=1,sy=1):
     bm=bmesh.new(); rings=[]
     for r,h in prof:
         if r<1e-5: rings.append([bm.verts.new((x,y,z+h))])
@@ -94,11 +94,12 @@ def tube(pts,r,m,seg=10,up=(0,0,1),close=False):
         for i in range(seg): bm.faces.new((a[i],a[(i+1)%seg],b[(i+1)%seg],b[i]))
     if not close: bm.faces.new(rings[0]); bm.faces.new(rings[-1])
     bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); boxuv(bm); return fin('tube',bm,m,lambda p:len(p.vertices)==4)
-def soft(x0,x1,y0,y1,z0,z1,m,r=.05,puff=.0,mid=3,pinch=0,tilt=None):
-    """모서리가 둥근 쿠션. puff: 가운데가 부푸는 정도, pinch: 가장자리로 갈수록 얇아짐(베개)"""
+from mathutils import noise as _nz
+def soft(x0,x1,y0,y1,z0,z1,m,r=.05,puff=.0,mid=3,pinch=0,tilt=None,wr=.0,pipe=None,seed=0,fit=None):
+    """모서리가 둥근 쿠션. puff: 가운데가 부푸는 정도, pinch: 가장자리로 갈수록 얇아짐(베개), wr: 잔주름 깊이, pipe: 솔기 재질"""
     c=Vector(((x0+x1)/2,(y0+y1)/2,(z0+z1)/2)); h=[abs(x1-x0)/2,abs(y1-y0)/2,abs(z1-z0)/2]; r=min(r,min(h)*.98); inn=[a-r for a in h]
-    def line(a,i): return [-a,-a+i*.30,-a+i*.95]+[(-a+i)+(2*(a-i))*k/(mid+1) for k in range(1,mid+1)]+[a-i*.95,a-i*.30,a]
-    ax=[line(h[i],r) for i in range(3)]; bm=bmesh.new()
+    def line(a,i): e=[0,.16,.48,1.] if r>.02 else [0,.4,1.]; mid_=max(1,min(mid,int(2*a/.115))); return [-a+i*q for q in e]+[(-a+i)+(2*(a-i))*k/(mid_+1) for k in range(1,mid_+1)]+[a-i*q for q in e[::-1]]
+    ax=[line(h[i],r) for i in range(3)]; bm=bmesh.new(); off=Vector((seed*3.7+c.x*2.3,c.y*1.9,c.z))
     for a in range(3):
         u,v=[(1,2),(2,0),(0,1)][a]
         for sg in(-1,1):
@@ -107,34 +108,61 @@ def soft(x0,x1,y0,y1,z0,z1,m,r=.05,puff=.0,mid=3,pinch=0,tilt=None):
                 row=[]
                 for t in ax[v]:
                     q=[0,0,0]; q[a]=sg*h[a]; q[u]=s; q[v]=t; k=[max(-inn[i],min(inn[i],q[i])) for i in range(3)]; d=Vector([q[i]-k[i] for i in range(3)]); d=d.normalized() if d.length>1e-9 else Vector((0,0,0)); p=Vector(k)+d*r
-                    e=(1-(s/h[u])**2)*(1-(t/h[v])**2); p[a]+=sg*puff*e**.7
+                    e=max(0,(1-(s/h[u])**2)*(1-(t/h[v])**2)); p[a]+=sg*puff*e**.7
+                    if wr:
+                        w=p+off; f=_nz.noise(w*Vector((3.1,3.1,3.1)))*.9+_nz.noise(w*7.3)*.45+abs(_nz.noise(w*Vector((9.,4.5,9.))))*-.5; ed=max(abs(s)/h[u],abs(t)/h[v]); p+=d*(f*wr*(.6+.8*ed**3)) if d.length>0 else Vector((0,0,0)); p[a]+=sg*f*wr*(.7 if d.length==0 else .25)
                     row.append(p)
                 g.append(row)
             vs=[[bm.verts.new(p) for p in row] for row in g]
             for i in range(len(g)-1):
                 for j in range(len(g[0])-1):
                     f=(vs[i][j],vs[i+1][j],vs[i+1][j+1],vs[i][j+1]); bm.faces.new(f if sg>0 else f[::-1])
-    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5)
-    if pinch:
-        a=min(range(3),key=lambda i:h[i]); u,v=[i for i in range(3) if i!=a]
-        for w in bm.verts: e=max(abs(w.co[u])/h[u],abs(w.co[v])/h[v]); k=(abs(w.co[u])/h[u])*(abs(w.co[v])/h[v]); w.co[a]*=1-pinch*e**4; w.co[u]*=1+.05*k; w.co[v]*=1+.05*k
-    if tilt: bm.transform(Matrix.Rotation(math.radians(tilt[1]),4,tilt[0]))
-    for w in bm.verts: w.co+=c
-    boxuv(bm); return fin('soft',bm,m,True)
-def shell(r,A,z0,hb,ha,t,m,n=28,k=5,flare=.0,sy=1.):
-    """등받이가 둥글게 감싸는 의자 껍데기. 앞은 -y"""
-    bm=bmesh.new(); A=math.radians(A); gi,go=[],[]
-    for i in range(n+1):
-        a=-A+2*A*i/n; e=1-abs(a)/A; top=ha+(hb-ha)*(e*e*(3-2*e)); d=Vector((math.sin(a),math.cos(a)*sy,0)); ri,ro=[],[]
-        for j in range(k+1):
-            v=j/k; z=z0+(top-z0)*v; q=r+flare*v; ro.append(bm.verts.new(d*(q+t/2)+Vector((0,0,z)))); ri.append(bm.verts.new(d*(q-t/2)+Vector((0,0,z+(.012 if j==k else 0)))))
-        gi.append(ri); go.append(ro)
-    for i in range(n):
-        for j in range(k): bm.faces.new((go[i][j],go[i+1][j],go[i+1][j+1],go[i][j+1])); bm.faces.new((gi[i][j],gi[i][j+1],gi[i+1][j+1],gi[i+1][j]))
-        bm.faces.new((go[i][k],go[i+1][k],gi[i+1][k],gi[i][k])); bm.faces.new((go[i][0],gi[i][0],gi[i+1][0],go[i+1][0]))
-    for i in(0,n):
-        for j in range(k): bm.faces.new((go[i][j],go[i][j+1],gi[i][j+1],gi[i][j]))
-    bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); es=[e for e in bm.edges if len(e.link_faces)==2 and e.calc_face_angle(0)>1.]; bmesh.ops.bevel(bm,geom=es,offset=t*.32,segments=2,profile=.5,affect='EDGES',clamp_overlap=True); boxuv(bm); return fin('shell',bm,m,True)
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=max(2e-5,wr*.35))
+    def post(w):
+        if pinch:
+            a=min(range(3),key=lambda i:h[i]); u,v=[i for i in range(3) if i!=a]; e=max(abs(w[u])/h[u],abs(w[v])/h[v]); k=(abs(w[u])/h[u])*(abs(w[v])/h[v]); w[a]*=1-pinch*e**4; w[u]*=1+.05*k; w[v]*=1+.05*k
+        return w
+    for w in bm.verts: w.co=post(w.co)
+    R=Matrix.Rotation(math.radians(tilt[1]),4,tilt[0]) if tilt else Matrix.Identity(4)
+    bm.transform(R)
+    def rnd(w):     # 뒤쪽을 둥근 등받이 안에 맞춘다
+        if fit and w.y>0:
+            q=math.hypot(w.x,w.y/fit[1])
+            if q>fit[0]: w.x*=fit[0]/q; w.y*=fit[0]/q
+        return w
+    for w in bm.verts: w.co+=c; rnd(w.co)
+    boxuv(bm); o=fin('soft',bm,m,True)
+    if pipe:   # 가장 넓은 면 둘레의 솔기
+        a=min(range(3),key=lambda i:h[i]); u,v=[i for i in range(3) if i!=a]; rr=min(r*1.6,h[u]*.5,h[v]*.5)
+        for sg in ((-1,1) if pinch==0 else (0,)):
+            P=[]
+            for cu,cv,a0 in((1,1,0),(-1,1,90),(-1,-1,180),(1,-1,270)):
+                for k in range(6): t=math.radians(a0+k*18); q=[0,0,0]; q[u]=cu*(h[u]-rr)+math.cos(t)*rr; q[v]=cv*(h[v]-rr)+math.sin(t)*rr; q[a]=sg*(h[a]-r*.30); P.append(q)
+                n=5; nx=[(-1,1,90),(-1,-1,180),(1,-1,270),(1,1,360)][[(1,1),(-1,1),(-1,-1),(1,-1)].index((cu,cv))]; q0=P[-1]; q1=[0,0,0]; t=math.radians(nx[2]); q1[u]=nx[0]*(h[u]-rr)+math.cos(t)*rr; q1[v]=nx[1]*(h[v]-rr)+math.sin(t)*rr; q1[a]=q0[a]
+                for k in range(1,n): P.append([q0[i]+(q1[i]-q0[i])*k/n for i in range(3)])
+            out=.0015 if pinch==0 else .004
+            for q in P:
+                w=Vector(q); w2=post(w.copy()); w2[u]+=out*(1 if w2[u]>0 else -1)*min(1,abs(w2[u])/h[u])**6; w2[v]+=out*(1 if w2[v]>0 else -1)*min(1,abs(w2[v])/h[v])**6; e=rnd(R@w2+c); q[0],q[1],q[2]=e
+            tube(P,.0042,pipe,4,up=(0,0,1) if a==2 else (1,0,0) if a==1 else (0,1,0),close=True)
+    return o
+def shell(r,A,z0,hb,ha,t,m,n=32,k=5,flare=.0,sy=1.):
+    """등받이가 둥글게 감싸는 의자 껍데기(가장자리까지 둥글다). 앞은 -y"""
+    bm=bmesh.new(); A=math.radians(A); sec=[]; RM=4
+    def section(a,th,dz=0.):
+        e=max(0,1-abs(a)/A); top=ha+(hb-ha)*(e*e*(3-2*e)); d=Vector((math.sin(a),math.cos(a)*sy,0)); L=[]
+        def at(v,o): return d*(r+flare*v+o)+Vector((0,0,z0+(top-z0)*v))
+        for j in range(k+1): L.append(at(j/k,th/2))
+        for j in range(1,RM): q=math.pi*j/RM; L.append(at(1,math.cos(q)*th/2)+Vector((0,0,math.sin(q)*th/2)))
+        for j in range(k,-1,-1): L.append(at(j/k,-th/2))
+        for j in range(1,RM): q=math.pi*j/RM; L.append(at(0,-math.cos(q)*th/2)-Vector((0,0,math.sin(q)*th/2)))
+        return L
+    for q in(1.,.97,.86,.62,.30): sec.append(section(-A-(q-.0)*t/2/r*1.,t*math.sqrt(max(1-q*q,.0))))
+    for i in range(n+1): sec.append(section(-A+2*A*i/n,t))
+    for q in(.30,.62,.86,.97,1.): sec.append(section(A+q*t/2/r,t*math.sqrt(max(1-q*q,.0))))
+    R=[[bm.verts.new(p) for p in L] for L in sec]; M=len(R[0])
+    for a_,b_ in zip(R,R[1:]):
+        for i in range(M): bm.faces.new((a_[i],a_[(i+1)%M],b_[(i+1)%M],b_[i]))
+    bmesh.ops.remove_doubles(bm,verts=bm.verts[:],dist=1e-5); bmesh.ops.recalc_face_normals(bm,faces=bm.faces[:]); boxuv(bm); return fin('shell',bm,m,True)
 def boolean(a,b,op):
     md=a.modifiers.new('b','BOOLEAN'); md.object=b; md.operation=op; md.solver='EXACT'; dg=bpy.context.evaluated_depsgraph_get(); me=bpy.data.meshes.new_from_object(a.evaluated_get(dg)); a.modifiers.clear(); a.data=me; bpy.data.objects.remove(b)
 def waterfall(x0,x1,y0,y1,H,t,m,front=True,sides=True,back=False,cut=None,z0=0,uoff=0,voff=.35):
@@ -173,7 +201,7 @@ def curtain(x0,x1,y,z0,z1,m,amp=.05,wl=.16,axis='x',n=6,seed=0):
     for a,b in zip(rows,rows[1:]):
         for i in range(N): bm.faces.new((a[i],a[i+1],b[i+1],b[i]))
     bm.normal_update(); boxuv(bm); return fin('curtain',bm,m,True)
-def disc(x,y,z,r,m,seg=36,sx=1,sy=1):
+def disc(x,y,z,r,m,seg=48,sx=1,sy=1):
     bm=bmesh.new(); bmesh.ops.create_circle(bm,cap_ends=True,segments=seg,radius=r)
     for v in bm.verts: v.co=Vector((x+v.co.x*sx,y+v.co.y*sy,z))
     bm.normal_update()

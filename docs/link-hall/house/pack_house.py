@@ -10,20 +10,22 @@ def write(path,meta,bufs):
     j=json.dumps(meta,separators=(',',':')).encode(); j+=b' '*((-(len(j)+4))%4); raw=struct.pack('<I',len(j))+j+b''.join(parts); z=gzip.compress(raw,9,mtime=0)
     open(path,'wb').write(z); print(path,len(raw)//1024,'→',len(z)//1024,'KB')
 s=np.load(D+'/static.npz'); P=s['p'].astype(np.float64); N0=s['n'].copy(); U0=s['u0'].copy(); U1=s['u1'].astype(np.float64).copy(); I=s['idx'].astype(np.int64); G=json.loads(str(s['groups'])); nv=len(P); print('verts',nv,'tris',len(I)//3)
-MAP={k:np.load(f'{D}/{k}_dn.npy') for k in('sky','sun','lamp') if os.path.exists(f'{D}/{k}_dn.npy')}; RS=MAP['sky'].shape[0]; W3=np.array([.2126,.7152,.0722]); TOT=MAP['sky']@W3+MAP['sun']@W3+MAP['lamp']@W3*.5
+for g,a_,c_ in G:     # 잔디를 언덕 끝까지 넓힌다(창가에서 빈틈이 보이지 않게)
+    if g=='X:lawn': v=np.unique(I[a_:a_+c_]); P[v,0]=np.where(P[v,0]<-26.9,-32.6,np.where(P[v,0]>30.9,32.6,P[v,0]))
+MAP={k:np.load(f'{D}/{k}_fx.npy' if os.path.exists(f'{D}/{k}_fx.npy') else f'{D}/{k}_dn.npy') for k in('sky','sun','lamp') if os.path.exists(f'{D}/{k}_dn.npy')}; RS=MAP['sky'].shape[0]; W3=np.array([.2126,.7152,.0722]); TOT=MAP['sky']@W3+MAP['sun']@W3+MAP['lamp']@W3*.5
 def at(m,u): x=np.clip(u[...,0]*RS-.5,0,RS-1.001); y=np.clip(u[...,1]*RS-.5,0,RS-1.001); i=x.astype(int); j=y.astype(int); f=(x-i); g=(y-j); f=f[...,None] if m.ndim>2 else f; g=g[...,None] if m.ndim>2 else g; return (m[j,i]*(1-f)+m[j,i+1]*f)*(1-g)+(m[j+1,i]*(1-f)+m[j+1,i+1]*f)*g
 # ① 가는 모서리(깎은 면)는 빛 지도에서 한 점도 안 되어 검게 얼룩진다 → 맞닿은 넓은 면의 빛을 빌린다
 T=I.reshape(-1,3); E=np.stack([np.linalg.norm(P[T[:,a]]-P[T[:,b]],axis=1) for a,b in((0,1),(1,2),(2,0))],1); A2=np.linalg.norm(np.cross(P[T[:,1]]-P[T[:,0]],P[T[:,2]]-P[T[:,0]]),axis=1); alt=A2/np.maximum(E.max(1),1e-9); add={'p':[],'n':[],'u0':[],'u1':[]}; T=T.copy(); nb=0
 from collections import defaultdict
 for g,a,c in G:
     m=g.split(':')[1]
-    if m in('glow','lawn','gravel','water','pane'): continue
-    ix=np.arange(a//3,(a+c)//3); lip=m in('island','dtab','van','desk','splash','ctab','ltab'); thin=ix[((alt[ix]<.0075)&(E[ix].max(1)>.12))|(lip&(alt[ix]<.052)&(E[ix].max(1)>.35))]; big=ix[alt[ix]>(.09 if lip else .03)]
+    if m in('glow','lawn','gravel','hill','water','pane','linen','fabric','taupe','sage','leather','lemon','curtain'): continue
+    ix=np.arange(a//3,(a+c)//3); lip=m=='rug' or m in('island','dtab','van','desk','splash','ctab','ltab'); thin=ix[((alt[ix]<.0075)&(E[ix].max(1)>.12))|(lip&(alt[ix]<.052)&(E[ix].max(1)>.35))]; big=ix[alt[ix]>(.09 if lip else .03)]
     if not len(thin) or not len(big): continue
     H=defaultdict(list)
     for t in big:
         cu=U1[T[t]].mean(0)
-        for v in T[t]: d=cu-U1[v]; H[tuple(np.round(P[v]*250).astype(int))].append((v,U1[v]+d/max(np.linalg.norm(d),1e-9)*min(2.2/RS,np.linalg.norm(d)*.5),t))
+        for v in T[t]: d=cu-U1[v]; H[tuple(np.round(P[v]*250).astype(int))].append((v,U1[v]+d/max(np.linalg.norm(d),1e-9)*min(max(2.2/RS,1.5/2048),np.linalg.norm(d)*.5),t))
     for t in thin:
         cand=[]
         for v in T[t]:
@@ -47,7 +49,6 @@ for g,a,c in G:
         nb+=1
 if nb: P=np.concatenate([P,add['p']]); N0=np.concatenate([N0,add['n']]); U0=np.concatenate([U0,add['u0']]); U1=np.concatenate([U1,add['u1']])
 print('모서리',nb); I=T.reshape(-1).astype(np.uint32); nv=len(P)
-# ①-2 소파: 등받이가 팔걸이와 같은 면에서 겹쳐 깨져 보인다 → 겹친 덩어리를 12mm 안으로 줄인다
 def comps(t):
     key=np.round(P[t.reshape(-1)]*1000).astype(np.int64); _,w=np.unique(key,axis=0,return_inverse=True); w=w.reshape(-1,3); par=list(range(w.max()+1))
     def f(x):
@@ -55,19 +56,10 @@ def comps(t):
         return x
     for a_,b_,c_ in w.tolist(): par[f(a_)]=f(b_); par[f(b_)]=f(c_)
     return np.array([f(x) for x in w[:,0].tolist()])
-for g,a,c in G:
-    r,m=g.split(':')
-    if r not in 'LH' or m not in('linen','fabric'): continue
-    t=T[a//3:(a+c)//3]; cc=comps(t); B={}
-    for k in np.unique(cc): v=np.unique(t[cc==k]); B[k]=(P[v].min(0),P[v].max(0),v)
-    for k,(lo,hi,v) in B.items():
-        sz=hi-lo
-        if not(.40<sz[1]<.47 and max(sz[0],sz[2])>2): continue       # 등받이
-        ax=0 if sz[0]>sz[2] else 2; mid=(lo[ax]+hi[ax])/2; P[v,ax]=mid+(P[v,ax]-mid)*(1-.024/sz[ax]); oa=2-ax; mo=(lo[oa]+hi[oa])/2; P[v,oa]=mo+(P[v,oa]-mo)*(1-.016/sz[oa]); print('소파 등받이',g,np.round(sz,2))
 # ② 의자처럼 작고 굽은 것은 꼭짓점마다 빛을 고르게 펴서 싣는다(빛 지도의 얼룩이 안 보인다)
 VL=np.zeros((nv,4),np.uint8); VR=(6.,5.,10.)
 for g,a,c in G:
-    if g not in('K:leather','K:taupe','L:leather','L:linen','L:fabric','L:taupe','L:sage','H:fabric','H:taupe','H:linen'): continue
+    if g.split(':')[1] not in('leather','taupe','linen','fabric','sage','curtain') or g[0]=='X': continue
     t=T[a//3:(a+c)//3]; vs=np.unique(t); cen=U1[t].mean(1); acc=np.zeros((nv,3)); w=np.zeros(nv); ar=np.linalg.norm(np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]),axis=1)
     val=np.stack([at(MAP[k]@W3,cen) for k in('sky','sun','lamp')],1)
     kc=comps(t); lm_=val@np.array([1.,1.,.5])
@@ -76,11 +68,23 @@ for g,a,c in G:
     for q in range(3): np.add.at(acc,t[:,q],val*ar[:,None]); np.add.at(w,t[:,q],ar)
     key=np.concatenate([np.round(P[vs]*500),np.round(N0[vs]*1.2)],1); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.reshape(-1); K=inv.max()+1; S=np.zeros((K,3)); SW=np.zeros(K); np.add.at(S,inv,acc[vs]); np.add.at(SW,inv,w[vs]); S/=np.maximum(SW,1e-12)[:,None]
     mp=np.full(nv,-1); mp[vs]=inv; e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); e=mp[e]
-    for _ in range(9): Q=S*1.; q=np.ones(K); np.add.at(Q,e[:,0],S[e[:,1]]); np.add.at(q,e[:,0],1); np.add.at(Q,e[:,1],S[e[:,0]]); np.add.at(q,e[:,1],1); S=Q/q[:,None]
+    for _ in range(2 if g.endswith('curtain') else 9): Q=S*1.; q=np.ones(K); np.add.at(Q,e[:,0],S[e[:,1]]); np.add.at(q,e[:,0],1); np.add.at(Q,e[:,1],S[e[:,0]]); np.add.at(q,e[:,1],1); S=Q/q[:,None]
     VL[vs,:3]=np.clip(np.round(np.sqrt(S[inv]/np.array(VR))*255),1,255); VL[vs,3]=255; print('꼭짓점 빛',g,len(vs))
+# 천은 무늬와 빛 지도를 쓰지 않으므로 자리와 방향이 같은 꼭짓점을 하나로 합친다(용량이 크게 준다)
+cl=np.zeros(nv,bool)
+for g,a,c in G:
+    if g.split(':')[1] in('leather','taupe','linen','fabric','sage','curtain') and g[0]!='X': cl[np.unique(T[a//3:(a+c)//3])]=True
+UV1=U1.copy(); ix=np.where(cl)[0]; key=np.concatenate([np.round(P[ix]*1000),np.round(N0[ix]*3),VL[ix,2:3]//6],1); _,fi,inv=np.unique(key,axis=0,return_index=True,return_inverse=True); mp=np.arange(nv); mp[ix]=ix[fi][inv.reshape(-1)]
+print('합친 꼭짓점',len(ix),'→',len(fi))
+VT={}
+for r in 'LKBWH':     # 방마다 하늘빛 · 튕긴 햇빛의 색(꼭짓점 빛은 밝기만 담는다)
+    t=np.concatenate([T[a//3:(a+c)//3] for g,a,c in G if g[0]==r and g.split(':')[1] in('leather','taupe','linen','fabric','sage')]) if any(g[0]==r and g.split(':')[1] in('leather','taupe','linen','fabric','sage') for g,_,_ in G) else None
+    if t is None: continue
+    ce=U1[t].mean(1); VT[r]=[[round(float(x),3) for x in (lambda v:v/(v@W3))(at(MAP[k],ce).mean(0))] for k in('sky','sun')]
+print('방별 빛 색',VT)
 # ③ 넓은 천장과 벽: 계산 얼룩을 눌러 고르게. 빛이 급하게 바뀌는 곳(간접조명 옆)은 그대로 둔다
 import cv2
-lab=np.zeros((RS,RS),np.int32); L=0
+lab=np.zeros((RS,RS),np.int32); L=0; LIM=[]
 for g,a,c in G:
     if g.split(':')[1]!='plaster' or g[0]=='X': continue
     t=T[a//3:(a+c)//3]; par={}
@@ -92,29 +96,30 @@ for g,a,c in G:
     for k,(x,y,z) in enumerate(t.tolist()): R[f(x)].append(k)
     for ks in R.values():
         q=t[ks]; ar=np.linalg.norm(np.cross(P[q[:,1]]-P[q[:,0]],P[q[:,2]]-P[q[:,0]]),axis=1).sum()/2
-        if ar<2.5: continue
-        L+=1
+        if ar<.25: continue
+        L+=1; LIM.append((.05,.10) if ar>=2.5 else (.22,.25))     # 좁은 벽 끝은 얼룩이 더 심하므로 더 세게 누른다
         for tri in q: cv2.fillConvexPoly(lab,np.round((U1[tri]*RS-.5)*16).astype(np.int32),L,shift=4)
 for k in MAP:
     m=MAP[k].astype(np.float32).copy()
     for i in range(1,L+1):
         ys,xs=np.where(lab==i)
         if len(ys)<400: continue
-        y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; w=(lab[y0:y1,x0:x1]==i).astype(np.float32); a=m[y0:y1,x0:x1]; b=cv2.GaussianBlur(a*w[...,None],(0,0),9)/np.maximum(cv2.GaussianBlur(w,(0,0),9),1e-3)[...,None]; d=np.abs(b-a).mean(-1)/np.maximum(b.mean(-1),1e-3); d=cv2.GaussianBlur(d*w,(0,0),4)/np.maximum(cv2.GaussianBlur(w,(0,0),4),1e-3); q=(1-np.clip((d-.05)/.10,0,1))*w; m[y0:y1,x0:x1]=a*(1-q[...,None])+b*q[...,None]
+        y0,y1,x0,x1=ys.min(),ys.max()+1,xs.min(),xs.max()+1; w=(lab[y0:y1,x0:x1]==i).astype(np.float32); a=m[y0:y1,x0:x1]; b=cv2.GaussianBlur(a*w[...,None],(0,0),9)/np.maximum(cv2.GaussianBlur(w,(0,0),9),1e-3)[...,None]; d=np.abs(b-a).mean(-1)/np.maximum(b.mean(-1),1e-3); d=cv2.GaussianBlur(d*w,(0,0),4)/np.maximum(cv2.GaussianBlur(w,(0,0),4),1e-3); q=(1-np.clip((d-LIM[i-1][0])/LIM[i-1][1],0,1))*w; m[y0:y1,x0:x1]=a*(1-q[...,None])+b*q[...,None]
     MAP[k]=m
 print('천장·벽',L)
+T=mp[T]; I=T.reshape(-1).astype(np.uint32); U0[cl]=0; U1=U1.copy(); U1[cl]=0
 # 방마다 정점을 따로 모아 다시 번호를 붙인다(16비트 번호로 줄이기 위해)
 rooms={}; 
 for g,a,c in G: r,m=g.split(':'); rooms.setdefault(r,[]).append((m,I[a:a+c]))
-meta={'r':{}}; bufs={}
+meta={'r':{},'vt':VT}; bufs={}
 def order(ix):   # 처음 나온 순서로 번호를 붙이면 압축이 잘 된다
     u,first,inv=np.unique(ix,return_index=True,return_inverse=True); rank=np.empty(len(u),np.int64); o=np.argsort(first); rank[o]=np.arange(len(u)); return u[o],rank[inv.reshape(-1)]
 for r,L in rooms.items():
     ix=np.concatenate([i for _,i in L]); vs,ni=order(ix); gs=[]; p=0
     for m,i in L: gs.append([m,p,len(i)]); p+=len(i)
     meta['r'][r]=gs; nm=np.zeros((len(vs),4),np.int8); nm[:,:3]=np.clip(np.round(N0[vs]*127),-127,127)
-    ps=np.zeros((len(vs),3),np.int16); q=np.round(P[vs]*1000); assert abs(q).max()<32767,(r,abs(q).max(0)); ps[:]=q
-    uu=np.round(U0[vs]*2048); assert abs(uu).max()<32767,(r,abs(uu).max())
+    ps=np.zeros((len(vs),3),np.int16); q=np.round(np.clip(P[vs],-32.6,32.6)*1000) if r=='X' else np.round(P[vs]*1000); assert abs(q).max()<32767,(r,abs(q).max(0)); ps[:]=q
+    uu=np.round(np.clip(U0[vs],-15.9,15.9)*2048); assert abs(uu).max()<32767,(r,abs(uu).max())
     bufs.update({r+'p':ps,r+'n':nm,r+'u':uu.astype(np.int16),r+'v':VL[vs],r+'l':np.clip(np.round(U1[vs]*65535),0,65535).astype(np.uint16),r+'i':ni.astype(np.uint16 if len(vs)<65536 else np.uint32)}); print(r,len(vs),len(ix)//3,len(gs))
 # 유리
 pv=np.load(D+'/pane.npy'); pv=np.stack([pv[...,0],pv[...,2],-pv[...,1]],-1)
@@ -147,10 +152,9 @@ meta['nav']=[nx,nz,X0,Z0,C]; bufs['nav']=np.packbits(W.reshape(-1)).astype(np.ui
 write(OUT+'house.bin',meta,bufs)
 R={'sky':6.0,'sun':5.0,'lamp':10.0}
 for k in R:
-    f=f'{D}/{k}_dn.npy'
-    if not os.path.exists(f): continue
+    if k not in MAP: continue
     a=MAP[k][::-1]
-    if k=='lamp': a=np.repeat((a@np.array([.2126,.7152,.0722]))[...,None],3,2)     # 밝기만 담고 전구빛 색은 화면에서 곱한다(색 얼룩이 생기지 않는다)
-    e=(np.clip(a/R[k],0,1)**(1/2.2)*255); e=e+np.random.default_rng(1).random(e.shape[:2])[...,None]-.5; im=Image.fromarray(np.clip(np.round(e),0,255).astype(np.uint8))
-    if LR: im=im.resize((LR,LR),Image.LANCZOS)
-    im.save(f'{OUT}{k}.webp',quality=90,method=6); print(k,'p99.5',np.percentile(a,99.5),os.path.getsize(f'{OUT}{k}.webp')//1024,'KB')
+    if k=='lamp': a=np.repeat((a@W3)[...,None],3,2)
+    for S_,suf in((2048,'.webp'),(RS,'-4k.webp')):
+        b=cv2.resize(a.astype(np.float32),(S_,S_),interpolation=cv2.INTER_AREA) if S_!=RS else a
+        e=(np.clip(b/R[k],0,1)**(1/2.2)*255); e=e+np.random.default_rng(1).random(e.shape[:2])[...,None]-.5; Image.fromarray(np.clip(np.round(e),0,255).astype(np.uint8)).save(f'{OUT}{k}{suf}',quality=88,method=6 if S_<=2048 else 4); print(k,suf,'p99.5',np.percentile(b,99.5).round(2),os.path.getsize(f'{OUT}{k}{suf}')//1024,'KB')

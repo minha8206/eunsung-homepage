@@ -35,7 +35,7 @@ bm=bmesh.new(); bm.from_mesh(me); nm=[m.name for m in me.materials]
 def hid(f):
     n=f.normal; c=f.calc_center_median()
     if n.z<-.9 and -.13<c.z<.03: return True
-    if n.z>.9 and c.z>6.6: return True                     # 지붕 윗면
+    if n.z>.9 and (c.z>6.6 or c.z>3.32 and not(-7.3<c.x<10.2 and c.y<11.5)): return True                     # 지붕 윗면
     if f.calc_area()<1e-9: return True
     if n.y>.9 and c.y>11.05 and c.y<11.12 and nm[f.material_index]=='art': return True
     return False
@@ -44,7 +44,7 @@ lm=me.uv_layers.new(name='lm'); me.uv_layers.active=lm
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
 bpy.ops.uv.smart_project(angle_limit=math.radians(66),island_margin=.0,area_weight=0,correct_aspect=False,scale_to_bounds=False); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
 bm=bmesh.new(); bm.from_mesh(me); L=bm.loops.layers.uv['lm']; bm.faces.ensure_lookup_table(); seen=set(); n=0; names=[m.name for m in me.materials]
-SM={'bronze','glow','steel','char','book','green','black'}
+SM={'lemon','coffee','sign','bronze','glow','steel','char','book','green','black'}
 for f0 in bm.faces:
     if f0.index in seen: continue
     st=[f0]; isl=[]; seen.add(f0.index)
@@ -57,7 +57,7 @@ for f0 in bm.faces:
                 a={l.vert:l[L].uv,l.link_loop_next.vert:l.link_loop_next[L].uv}; b={l2.vert:l2[L].uv,l2.link_loop_next.vert:l2.link_loop_next[L].uv}
                 if all((a[v]-b[v]).length<1e-6 for v in a if v in b): seen.add(g.index); st.append(g)
     A=sum(f.calc_area() for f in isl) or 1e-9; c=sum((f.calc_center_median()*f.calc_area() for f in isl),start=Vector((0,0,0)))/A; mn=names[isl[0].material_index]; r=room(c); nz=isl[0].normal.z; k=1.
-    if r=='X': k=.12 if mn in('lawn','gravel') else .22 if mn in('terr','plaster') else .4
+    if r=='X': k=.05 if mn=='hill' else .10 if mn in('lawn','gravel') else .22 if mn in('terr','plaster') else .4
     elif mn in SM: k=.75
     elif mn=='plaster': k=.62 if nz<-.8 else .72          # 천장 · 벽은 빛이 완만하다
     elif mn=='curtain': k=.42
@@ -72,7 +72,7 @@ for f0 in bm.faces:
     n+=1
 bm.to_mesh(me); bm.free(); print('islands',n)
 bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); t=time.time()
-bpy.ops.uv.pack_islands(rotate=True,rotate_method='CARDINAL',scale=True,margin_method='FRACTION',margin=2.0/2048,shape_method='AABB' if n>9000 else 'CONCAVE'); print('pack %.0fs'%(time.time()-t))
+bpy.ops.uv.pack_islands(rotate=True,rotate_method='CARDINAL',scale=True,margin_method='FRACTION',margin=2.0/RES,shape_method='AABB' if n>9000 else 'CONCAVE'); print('pack %.0fs'%(time.time()-t))
 bpy.ops.object.mode_set(mode='OBJECT')
 uv=np.zeros(len(me.loops)*2,np.float32); me.uv_layers['lm'].data.foreach_get('uv',uv); print('uv range',uv.min(),uv.max())
 me.calc_loop_triangles(); tri=np.array([t.loops[:] for t in me.loop_triangles]); U=uv.reshape(-1,2)[tri]; e1=U[:,1]-U[:,0]; e2=U[:,2]-U[:,0]; ua=abs(e1[:,0]*e2[:,1]-e1[:,1]*e2[:,0]).sum()/2; print('fill %.2f'%ua)
@@ -92,7 +92,7 @@ def bake(name,flt,**kw):
     for l in [x for x in sc.objects if x.type=='LIGHT']: bpy.data.objects.remove(l)
     B.lights(**kw); img=bpy.data.images.new(name,RES,RES,float_buffer=True,alpha=False); img.colorspace_settings.name='Non-Color'
     for m in me.materials: nt=m.node_tree; nd=nt.nodes.get('BK') or nt.nodes.new('ShaderNodeTexImage'); nd.name='BK'; nd.image=img; nt.nodes.active=nd
-    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; t=time.time(); bpy.ops.object.bake(type='DIFFUSE',pass_filter=flt,margin=3,margin_type='EXTEND',use_clear=True)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active=o; t=time.time(); bpy.ops.object.bake(type='DIFFUSE',pass_filter=flt,margin=4,margin_type='EXTEND',use_clear=True)
     a=np.zeros(RES*RES*4,np.float32); img.pixels.foreach_get(a); a=a.reshape(RES,RES,4)[:,:,:3]; np.save(f'{D}/{name}.npy',a); print(name,'bake %.0fs'%(time.time()-t),'mean',a.mean(),'p99',np.percentile(a,99.5),'max',a.max(),flush=True)
 if 'sky' in ONLY: bake('sky',{'DIRECT','INDIRECT'},sky=1,sun=0,lamp=0)
 if 'sun' in ONLY: bake('sun',{'INDIRECT'},sky=0,sun=1,lamp=0)
