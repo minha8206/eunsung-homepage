@@ -47,12 +47,32 @@ for g,a,c in G:
         nb+=1
 if nb: P=np.concatenate([P,add['p']]); N0=np.concatenate([N0,add['n']]); U0=np.concatenate([U0,add['u0']]); U1=np.concatenate([U1,add['u1']])
 print('모서리',nb); I=T.reshape(-1).astype(np.uint32); nv=len(P)
+# ①-2 소파: 등받이가 팔걸이와 같은 면에서 겹쳐 깨져 보인다 → 겹친 덩어리를 12mm 안으로 줄인다
+def comps(t):
+    key=np.round(P[t.reshape(-1)]*1000).astype(np.int64); _,w=np.unique(key,axis=0,return_inverse=True); w=w.reshape(-1,3); par=list(range(w.max()+1))
+    def f(x):
+        while par[x]!=x: par[x]=par[par[x]]; x=par[x]
+        return x
+    for a_,b_,c_ in w.tolist(): par[f(a_)]=f(b_); par[f(b_)]=f(c_)
+    return np.array([f(x) for x in w[:,0].tolist()])
+for g,a,c in G:
+    r,m=g.split(':')
+    if r not in 'LH' or m not in('linen','fabric'): continue
+    t=T[a//3:(a+c)//3]; cc=comps(t); B={}
+    for k in np.unique(cc): v=np.unique(t[cc==k]); B[k]=(P[v].min(0),P[v].max(0),v)
+    for k,(lo,hi,v) in B.items():
+        sz=hi-lo
+        if not(.40<sz[1]<.47 and max(sz[0],sz[2])>2): continue       # 등받이
+        ax=0 if sz[0]>sz[2] else 2; mid=(lo[ax]+hi[ax])/2; P[v,ax]=mid+(P[v,ax]-mid)*(1-.024/sz[ax]); oa=2-ax; mo=(lo[oa]+hi[oa])/2; P[v,oa]=mo+(P[v,oa]-mo)*(1-.016/sz[oa]); print('소파 등받이',g,np.round(sz,2))
 # ② 의자처럼 작고 굽은 것은 꼭짓점마다 빛을 고르게 펴서 싣는다(빛 지도의 얼룩이 안 보인다)
 VL=np.zeros((nv,4),np.uint8); VR=(6.,5.,10.)
 for g,a,c in G:
-    if g not in('K:leather','K:taupe','L:leather'): continue
+    if g not in('K:leather','K:taupe','L:leather','L:linen','L:fabric','L:taupe','L:sage','H:fabric','H:taupe','H:linen'): continue
     t=T[a//3:(a+c)//3]; vs=np.unique(t); cen=U1[t].mean(1); acc=np.zeros((nv,3)); w=np.zeros(nv); ar=np.linalg.norm(np.cross(P[t[:,1]]-P[t[:,0]],P[t[:,2]]-P[t[:,0]]),axis=1)
     val=np.stack([at(MAP[k]@W3,cen) for k in('sky','sun','lamp')],1)
+    kc=comps(t); lm_=val@np.array([1.,1.,.5])
+    for k in np.unique(kc):                                                  # 다른 덩어리 속에 묻혀 검게 구워진 조각은 빼고 평균 낸다
+        i=np.where(kc==k)[0]; md=np.median(lm_[i]); ar[i[lm_[i]<md*.30]]*=1e-4
     for q in range(3): np.add.at(acc,t[:,q],val*ar[:,None]); np.add.at(w,t[:,q],ar)
     key=np.concatenate([np.round(P[vs]*500),np.round(N0[vs]*1.2)],1); _,inv=np.unique(key,axis=0,return_inverse=True); inv=inv.reshape(-1); K=inv.max()+1; S=np.zeros((K,3)); SW=np.zeros(K); np.add.at(S,inv,acc[vs]); np.add.at(SW,inv,w[vs]); S/=np.maximum(SW,1e-12)[:,None]
     mp=np.full(nv,-1); mp[vs]=inv; e=np.concatenate([t[:,[0,1]],t[:,[1,2]],t[:,[2,0]]]); e=mp[e]

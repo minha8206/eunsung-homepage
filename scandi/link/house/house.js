@@ -76,7 +76,7 @@ void main(){
   if (uJoint > .5){ vec2 m = abs(fract(vU + .5) - .5) * vec2(3.2, 1.6), fw = max(fwidth(vU) * vec2(3.2, 1.6), 1e-5), k = 1. - smoothstep(vec2(.001), vec2(.001) + fw * 1.2, m); k *= min(vec2(1.), .0032 / fw); alb *= 1. - .5 * max(k.x, k.y) * uJoint; }
   vec3 T = normalize(cross(an.y > .6 ? vec3(0, 0, 1) : vec3(0, 1, 0), N)), Bn = cross(N, T); vec3 Ns = normalize(N + (T * (n1.r + n2.r * .5) + Bn * (n1.g + n2.g * .5)) * .045 * uBump);
   vec3 irr = lmp(uSkyMap, 6.) * uSky + lmp(uSunMap, 5.) * uBounce + (lmp(uLampMap, 10.).g + uFill * uDusk) * uLampC;
-  if (vC.a > .99){ vec3 q = vC.rgb * vC.rgb * vec3(6., 5., 10.); irr = q.x * uSky * vec3(.97, 1., 1.05) + q.y * uBounce * vec3(1.08, .99, .86) + q.z * uLampC; }
+  if (vC.a > .99){ vec3 q = vC.rgb * vC.rgb * vec3(6., 5., 10.); irr = q.x * uSky * vec3(1.04, 1., .93) + q.y * uBounce * vec3(1.08, .99, .86) + q.z * uLampC; }
   float ndl = max(dot(N, -uSunDir), 0.), S = 0.; if (ndl > 0. && uSunE.x > .02) S = shadow(vP + N * .02, uLinear > .5 ? 0. : ign(gl_FragCoord.xy));
   vec3 dir = uSunE * S; vec3 dif = alb * (irr + dir * ndl) * (1. - uMetal); float nv = max(dot(Ns, V), 1e-3);
   if (uCloth > .5) dif += alb * irr * pow(1. - nv, 3.) * .35;
