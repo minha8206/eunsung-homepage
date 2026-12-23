@@ -32,7 +32,7 @@ vec3 agx(vec3 v){
   v = pow(max(v, 0.), vec3(1.42)) * 1.07; float l = dot(v, vec3(.2126, .7152, .0722)); v = l + (v - l) * 1.18;
   return B * v;
 }
-vec3 grade(vec3 c){ vec2 q = gl_FragCoord.xy / uRes - .5; c *= uExposure * (1. - dot(q, q) * .28) * mix(vec3(.93, 1., 1.09), vec3(1.02, 1., 1.06), uDusk); c = agx(c); return clamp(c, 0., 1.) + (ign(gl_FragCoord.xy + fract(uTime) * 61.) - .5) / 200.; }
+vec3 grade(vec3 c){ vec2 q = gl_FragCoord.xy / uRes - .5; c *= uExposure * (1. - dot(q, q) * .28) * mix(vec3(.93, 1., 1.09), vec3(1.0, 1., 1.03), uDusk); c = agx(c); return clamp(c, 0., 1.) + (ign(gl_FragCoord.xy + fract(uTime) * 61.) - .5) / 200.; }
 vec4 finish(vec3 c){ if (uLinear > .5) return vec4(min(c, vec3(24.)), 1.); return vec4(grade(c), 1.); }
 // 하늘: 낮은 옅은 구름이 흐르는 맑은 하늘, 저녁은 해가 막 진 뒤의 남색 하늘
 vec3 skyCol(vec3 d){
@@ -59,10 +59,10 @@ vec3 air(vec3 c, vec3 p){
   float g = dot(r, uSunDir); return c + uSunE * (s / uSteps) * M * .0011 * (1. + .9 * g * g);
 }`;
 const V_STATIC = /* glsl */`
-in vec2 lm; out vec3 vP, vN; out vec2 vU, vL; out vec4 vR; uniform mat4 uMirror;
-void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv / 2048.; vL = lm; vR = uMirror * vec4(vP, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
+in vec2 lm; in vec4 vl; out vec3 vP, vN; out vec2 vU, vL; out vec4 vR, vC; uniform mat4 uMirror;
+void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv / 2048.; vL = lm; vC = vl; vR = uMirror * vec4(vP, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 const F_STATIC = COMMON + /* glsl */`
-in vec3 vP, vN; in vec2 vU, vL; in vec4 vR; out vec4 o;
+in vec3 vP, vN; in vec2 vU, vL; in vec4 vR, vC; out vec4 o;
 uniform sampler2D uSkyMap, uSunMap, uLampMap, uAlb, uAlb2, uPlanar; uniform samplerCube uEnv; uniform vec3 uTint, uTint2, uBoxMin, uBoxMax, uEnvPos, uAnchor;
 uniform float uHasTex, uRough, uF0, uJoint, uMetal, uEmit, uMixT, uSpan, uDetail, uBump, uEnvOn, uFloor, uCloth, uPulse, uEnvLod, uWarm, uMatte, uFill;
 vec3 lmp(sampler2D t, float r){ return pow(texture(t, vL).rgb, vec3(2.2)) * r; }
@@ -76,6 +76,7 @@ void main(){
   if (uJoint > .5){ vec2 m = abs(fract(vU + .5) - .5) * vec2(3.2, 1.6), fw = max(fwidth(vU) * vec2(3.2, 1.6), 1e-5), k = 1. - smoothstep(vec2(.001), vec2(.001) + fw * 1.2, m); k *= min(vec2(1.), .0032 / fw); alb *= 1. - .5 * max(k.x, k.y) * uJoint; }
   vec3 T = normalize(cross(an.y > .6 ? vec3(0, 0, 1) : vec3(0, 1, 0), N)), Bn = cross(N, T); vec3 Ns = normalize(N + (T * (n1.r + n2.r * .5) + Bn * (n1.g + n2.g * .5)) * .045 * uBump);
   vec3 irr = lmp(uSkyMap, 6.) * uSky + lmp(uSunMap, 5.) * uBounce + (lmp(uLampMap, 10.).g + uFill * uDusk) * uLampC;
+  if (vC.a > .99){ vec3 q = vC.rgb * vC.rgb * vec3(6., 5., 10.); irr = q.x * uSky * vec3(.97, 1., 1.05) + q.y * uBounce * vec3(1.08, .99, .86) + q.z * uLampC; }
   float ndl = max(dot(N, -uSunDir), 0.), S = 0.; if (ndl > 0. && uSunE.x > .02) S = shadow(vP + N * .02, uLinear > .5 ? 0. : ign(gl_FragCoord.xy));
   vec3 dir = uSunE * S; vec3 dif = alb * (irr + dir * ndl) * (1. - uMetal); float nv = max(dot(Ns, V), 1e-3);
   if (uCloth > .5) dif += alb * irr * pow(1. - nv, 3.) * .35;
@@ -168,7 +169,7 @@ export async function createHouse({ renderer, reduceMotion = false }) {
   };
   const CPU = {};      // 누른 자리를 찾을 때 쓴다
   for (const r in house.meta.r) {
-    const a = house.a, g = new THREE.BufferGeometry(), list = []; g.setAttribute('position', new THREE.BufferAttribute(a[r + 'p'], 3)); g.setAttribute('normal', new THREE.BufferAttribute(a[r + 'n'], 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(a[r + 'u'], 2)); g.setAttribute('lm', new THREE.BufferAttribute(a[r + 'l'], 2, true)); g.setIndex(new THREE.BufferAttribute(a[r + 'i'], 1));
+    const a = house.a, g = new THREE.BufferGeometry(), list = []; g.setAttribute('position', new THREE.BufferAttribute(a[r + 'p'], 3)); g.setAttribute('normal', new THREE.BufferAttribute(a[r + 'n'], 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(a[r + 'u'], 2)); g.setAttribute('lm', new THREE.BufferAttribute(a[r + 'l'], 2, true)); g.setAttribute('vl', new THREE.BufferAttribute(a[r + 'v'], 4, true)); g.setIndex(new THREE.BufferAttribute(a[r + 'i'], 1));
     house.meta.r[r].forEach(([name, s, c], i) => { g.addGroup(s, c, i); const m = smat(r, name); list.push(m); mats[r + name] = m; }); const mesh = new THREE.Mesh(g, list); mesh.scale.setScalar(.001); mesh.updateMatrixWorld(); scene.add(mesh); groups[r] = [mesh]; CPU[r] = { p: a[r + 'p'], i: a[r + 'i'], g: house.meta.r[r] };
   }
   { const pos = new THREE.BufferAttribute(house.a.gp, 3); house.meta.g.forEach(([k, s, c]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', pos); g.setDrawRange(s, c); const r = 'LKBWH'[k], m = new THREE.Mesh(g, new THREE.ShaderMaterial({ glslVersion: G3, vertexShader: V_PLAIN, fragmentShader: F_PANE, side: THREE.DoubleSide, transparent: true, depthWrite: false, uniforms: { ...U, ...RM[r].u } })); m.scale.setScalar(.001); m.frustumCulled = false; m.renderOrder = 3; m.userData.pane = 1; scene.add(m); groups[r].push(m); }); }
@@ -212,7 +213,7 @@ export async function createHouse({ renderer, reduceMotion = false }) {
   function walk(x, z, end = null, slow = 1) { const c = route(C.x, C.z, x, z); if (!c) return false; const L = c.getLength(); if (reduceMotion || L < .05) { C.x = c.getPoint(1).x; C.z = c.getPoint(1).z; if (end) { C.yaw = C.yawG = end[0]; C.pitch = C.pitchG = end[1]; } return true; } C.walk = { c, L, t: 0, T: Math.max(.5, slow * clamp(L / 2.7, .7, 3.0 + L * .06)), end, y0: C.yaw }; return true; }
   function step(dt) {
     if (C.walk) { const w = C.walk; w.t = Math.min(1, w.t + dt / w.T); const f = w.t < .5 ? 2 * w.t * w.t : 1 - 2 * (1 - w.t) * (1 - w.t), p = w.c.getPointAt(f); C.x = p.x; C.z = p.z;
-      if (w.end && !C.drag) { const q = w.c.getPointAt(Math.min(1, f + 1.4 / Math.max(w.L, 1.4))), dx = q.x - p.x, dz = q.z - p.z, hd = Math.hypot(dx, dz) > .25 ? Math.atan2(dx, -dz) * 180 / Math.PI : w.end[0], k = smoothstep(f, .45, .92) + (w.L < 3 ? 1 : 0); C.yawG = near360(hd, C.yaw); C.yawG += (near360(w.end[0], C.yawG) - C.yawG) * Math.min(1, k); C.pitchG = lerp(0, w.end[1], Math.min(1, k)); C.k = 3.6; } if (w.t >= 1) { if (w.end) { C.yawG = near360(w.end[0], C.yaw); C.pitchG = w.end[1]; } C.walk = null; } }
+      if (w.end && !C.drag) { const q = w.c.getPointAt(Math.min(1, f + 1.4 / Math.max(w.L, 1.4))), dx = q.x - p.x, dz = q.z - p.z, hd = Math.hypot(dx, dz) > .25 ? Math.atan2(dx, -dz) * 180 / Math.PI : w.end[0], k = smoothstep(f, .45, .92) + (w.L < 3 ? 1 : 0); C.yawG = near360(hd, C.yaw); C.yawG += (near360(w.end[0], C.yawG) - C.yawG) * Math.min(1, k); C.pitchG = lerp(0, w.end[1], Math.min(1, k)); C.k = 3.6; } if (w.t >= 1) { if (w.end) { C.yawG = near360(w.end[0], C.yaw); C.pitchG = w.end[1]; } C.walk = null; if (C.pend) { const k = C.pend; C.pend = null; api.face(k); } } }
     else if (C.tour) { const t = C.tour; t.t += dt; const [a, b] = pan(t.r), f = ease(sat(t.t / t.T)); C.x = lerp(a[0], b[0], f); C.z = lerp(a[1], b[1], f); C.yawG = near360(lerp(a[2], b[2], f), C.yaw); C.pitchG = lerp(a[3], b[3], f); C.k = 2.2; if (t.t >= t.T) { const n = 'LKHBW', i = (n.indexOf(t.r) + 1) % 5; go(n[i], true); } }
     else if (!C.drag && !reduceMotion) { C.idle += dt; if (C.idle > (C.touched ? 45 : 1.2)) { C.touched = false; startTour(C.room); } }
     const k = 1 - Math.exp(-dt * (C.drag ? 18 : C.k)); if (!C.drag && Math.abs(C.vel) > .2) { C.yawG += C.vel * dt; C.vel *= Math.exp(-dt * 3.2); } C.yaw += (C.yawG - C.yaw) * k; C.pitch += (C.pitchG - C.pitch) * k; C.zoom += (C.zoomG - C.zoom) * (1 - Math.exp(-dt * 7));
@@ -240,7 +241,7 @@ export async function createHouse({ renderer, reduceMotion = false }) {
   const ring = new THREE.Mesh(new THREE.RingGeometry(.20, .235, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, depthWrite: false })); ring.renderOrder = 4; ring.position.y = .022; scene.add(ring); let ringA = 0, ringG = 0;
   let warm = 0, night = 0, nightG = 0, frames = 0, acc = 0, slow = 0, shDirty = true, tick2 = 0, planarSkip = 0;
   const lerp3 = (v, a, b, t) => v.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
-  function light() { const t = night, e = ease(t), d = Math.pow(1 - sat(t * 1.5), 1.6), g = sat(t * 3); U.uSunE.value.set(11.4 * d, 11.4 * d * lerp(.90, .55, g), 11.4 * d * lerp(.77, .28, g)); lerp3(U.uSky.value, [1, 1, 1], [.0085, .0095, .014], Math.pow(e, .55)); U.uBounce.value = d; const l = lerp(.34, 1, smoothstep(t, .1, .8)); U.uLampC.value.set(l * 1.27, l * .955, l * .64); U.uWarm.value = lerp(1.0, .62, e); U.uDusk.value = smoothstep(t, .15, 1); U.uExposure.value = lerp(.66, 1.0, smoothstep(t, .15, 1)) * (C.room === 'B' ? lerp(1.26, 1, e) : C.room === 'H' ? lerp(1.10, 1, e) : 1); }
+  function light() { const t = night, e = ease(t), d = Math.pow(1 - sat(t * 1.5), 1.6), g = sat(t * 3); U.uSunE.value.set(11.4 * d, 11.4 * d * lerp(.90, .55, g), 11.4 * d * lerp(.77, .28, g)); lerp3(U.uSky.value, [1, 1, 1], [.0085, .0095, .014], Math.pow(e, .55)); U.uBounce.value = d; const l = lerp(.34, 1, smoothstep(t, .1, .8)); U.uLampC.value.set(l * 1.17, l * .975, l * .755); U.uWarm.value = lerp(1.0, .62, e); U.uDusk.value = smoothstep(t, .15, 1); U.uExposure.value = lerp(.66, 1.16, smoothstep(t, .15, 1)) * (C.room === 'B' ? lerp(1.26, 1, e) : C.room === 'H' ? lerp(1.10, 1, e) : C.room === 'K' ? lerp(.90, 1, e) : 1); }
   let expo = 0;
   const PQ = {};       // 바뀌는 중인 돌
   function draw(now, dt) {
@@ -273,14 +274,14 @@ export async function createHouse({ renderer, reduceMotion = false }) {
     resize(w, h, pad = 0) { W = Math.max(2, w); H = Math.max(2, h); aspect = W / H; padB = pad; size(); },
     paint() { draw(performance.now(), 0); },
     start() { const h = home(C.room); if (!C.touched && !C.tour && !C.walk) { C.x = h[0]; C.z = h[1]; C.yaw = C.yawG = h[2]; C.pitch = C.pitchG = h[3]; } },
-    drag(dx, dy) { if (!C.drag) { C.drag = true; touch(); C.vel = 0; } const r = 2 * Math.atan(Math.tan(rad(cam.fov / 2)) * aspect) * 180 / Math.PI / W * 1.15; C.yawG -= dx * r; C.pitchG = clamp(C.pitchG + dy * r, -38, 48); if (C.walk) C.walk.end = null; },
+    drag(dx, dy) { if (!C.drag) { C.drag = true; C.pend = null; touch(); C.vel = 0; } const r = 2 * Math.atan(Math.tan(rad(cam.fov / 2)) * aspect) * 180 / Math.PI / W * 1.15; C.yawG -= dx * r; C.pitchG = clamp(C.pitchG + dy * r, -38, 48); if (C.walk) C.walk.end = null; },
     release(vx = 0) { if (!C.drag) return; C.drag = false; C.idle = 0; C.k = 9; const r = 60 / W; C.vel = reduceMotion ? 0 : clamp(-vx * r * .9, -190, 190); },
     zoom(f) { touch(); C.zoomG = clamp(C.zoomG * f, .85, 2.2); }, touch,
     turn(d) { touch(); C.k = 5; C.yawG += d; }, forward(m) { touch(); const y = rad(C.yaw), n = nearest(C.x + Math.sin(y) * m, C.z - Math.cos(y) * m); if (n) { const p = nav.pos(...n); walk(p[0], p[1]); } },
     tap(x, y) { touch(); const h = hit(x, y); if (!h) return null; if (PM[h.m] && !FL.has(h.m) && h.d < 16 && PARTS[PM[h.m]].r === (h.r === 'X' ? '' : h.r)) { const k = PM[h.m]; PU[k].uAnchor.value.set(...h.p); return { part: k }; } const w = nearest(h.p[0], h.p[2]); if (!w) return null; const p = nav.pos(...w); ring.position.set(p[0], .022, p[1]); ringA = 1.2; ringG = 0; walk(p[0], p[1]); return { walk: p }; },
     hover(x, y) { if (x === null || C.walk) { ringG = 0; return false; } aim(x, y); if (D.y > -.03) { ringG = 0; return false; } const t = -O.y / D.y, px = O.x + D.x * t, pz = O.z + D.z * t; if (t > 14 || !nav.ok(...nav.cell(px, pz))) { ringG = 0; return false; } ring.position.set(px, .022, pz); ringG = .8; return true; },
     // 고른 자리가 화면 밖이거나 가장자리면 그쪽으로 고개를 돌린다. 바닥은 조금 내려다본다
-    face(k) { const p = PARTS[k]; if (p.r !== C.room || C.walk) return; const fl = p.a[1] < .05; v3.set(...p.a); const dx = v3.x - C.x, dz = v3.z - C.z, d = Math.hypot(dx, dz); v3.project(cam); const mid = Math.abs(v3.x) < .55 && v3.z < 1 && Math.abs(v3.y + padB / H * .9) < .55; C.k = 3.4; if (fl) { C.pitchG = Math.min(C.pitchG, -15); if (!mid && d > 2.5) C.yawG = near360(Math.atan2(dx, -dz) * 180 / Math.PI, C.yaw); return; } if (mid) return; C.yawG = near360(Math.atan2(dx, -dz) * 180 / Math.PI, C.yaw); C.pitchG = clamp(Math.atan2(p.a[1] - 1.52, d) * 180 / Math.PI, -24, 14); },
+    face(k) { const p = PARTS[k]; if (C.walk) { C.pend = k; return; } if (p.r !== C.room) return; const fl = p.a[1] < .05; v3.set(...p.a); const dx = v3.x - C.x, dz = v3.z - C.z, d = Math.hypot(dx, dz); v3.project(cam); const mid = Math.abs(v3.x) < .55 && v3.z < 1 && Math.abs(v3.y + padB / H * .9) < .55; C.k = 3.4; if (fl) { C.pitchG = Math.min(C.pitchG, -15); if (!mid && d > 2.5) C.yawG = near360(Math.atan2(dx, -dz) * 180 / Math.PI, C.yaw); return; } if (mid) return; C.yawG = near360(Math.atan2(dx, -dz) * 180 / Math.PI, C.yaw); C.pitchG = clamp(Math.atan2(p.a[1] - 1.52, d) * 180 / Math.PI, -24, 14); },
     pulse(k) { const u = PU[PARTS[k].same || k]; if (u) u.uPulse.value = 1; },
     async setStone(k, code) { const id = PARTS[k].same || k, u = PU[id], q = (u.pick = (u.pick || 0) + 1), t = await stone(code); if (u.pick !== q) return; if (PQ[id]) { u.uAlb.value = u.uAlb2.value; u.uTint.value.copy(u.uTint2.value); } u.uAlb2.value = t; u.uTint2.value.copy(tintOf(code)); if (id === 'lwall' && mats.Hsign) mats.Hsign.uniforms.uTint.value.set(...(code === 'CM104' ? [.80, .70, .55] : [.085, .062, .042]));   // 밝은 돌 위에서는 글자를 짙은 청동색으로
       if (!PARTS[k].tapped) u.uAnchor.value.set(...PARTS[k].a); PQ[id] = { t: reduceMotion ? 1 : 0 }; },
