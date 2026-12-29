@@ -167,7 +167,7 @@ h1,h2,p,figure{margin:0}
     <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261223e"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261223e" alt="" decoding="async" fetchpriority="high"></picture>
     <div id="tags" aria-hidden="true"></div>
     <div class="cap hero on"><h1>표면이<br>공간을 결정합니다</h1><p>소재 선별부터 가공, 시공까지 은성이 책임집니다.</p></div>
-    <div class="cue" id="cue"><span class="cue-t"><i aria-hidden="true"></i>아래로 내려 보세요</span><button type="button" class="hand" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 8.9c1.8.8 2.9 1.9 2.9 3.1 0 2.5-4.2 4.6-9.5 4.6S2.5 14.5 2.5 12 6.7 7.4 12 7.400c.9 0 1.7.1 2.5.2"/><path d="M12.3 4.900l2.5 2.7-2.7 2.5"/></svg>360° 돌려 보기</button></div>
+    <div class="cue" id="cue"><button type="button" class="hand" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 8.9c1.8.8 2.9 1.9 2.9 3.1 0 2.5-4.2 4.6-9.5 4.6S2.5 14.5 2.5 12 6.7 7.4 12 7.400c.9 0 1.7.1 2.5.2"/><path d="M12.3 4.900l2.5 2.7-2.7 2.5"/></svg>360° 돌려 보기</button></div>
     <div class="cap"><h2>3200 × 1600mm,<br>큰 슬랩 한 장에서 시작합니다</h2><p>LX하우시스 포세린 원장, 두께 12T입니다.</p></div>
     <div class="cap"><h2>상판에서 옆면까지<br>한 소재로 감쌉니다</h2><p>싱크볼 자리와 모서리까지 직영공장에서 직접 가공합니다.</p></div>
     <div class="cap pick"><h2>현장 설치까지 은성이 합니다</h2><p class="only3d">좌우로 밀면 돌아가고, 색상을 누르면 바뀝니다.</p><div class="chips" id="chips"></div><div class="pick-row"><div class="stone-name" id="stoneName">다이아몬드 블랙<span>CM104</span></div><button type="button" class="hand only3d" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 8.9c1.8.8 2.9 1.9 2.9 3.1 0 2.5-4.2 4.6-9.5 4.6S2.5 14.5 2.5 12 6.7 7.4 12 7.400c.9 0 1.7.1 2.5.2"/><path d="M12.3 4.900l2.5 2.7-2.7 2.5"/></svg>360° 돌려 보기</button></div></div>
@@ -197,6 +197,7 @@ h1,h2,p,figure{margin:0}
 .hs-pad.go{cursor:pointer}
 .hs-ui{opacity:0;visibility:hidden;transition:opacity .5s}
 .hs.live .hs-ui{opacity:1;visibility:visible}
+.hs.live.hinting #spots{opacity:0}
 .hs-top{position:absolute;left:var(--gut);right:var(--gut);top:80px;display:flex;justify-content:flex-end;gap:8px;pointer-events:none}
 .hs-top button{display:inline-flex;align-items:center;gap:7px;height:44px;padding:0 16px 0 13px;border:0;border-radius:22px;background:rgba(255,255,255,.94);box-shadow:0 4px 18px rgba(40,36,30,.14);color:var(--ink);font:600 14.5px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap;cursor:pointer;pointer-events:auto}
 .hs-top svg{width:19px;height:19px}
@@ -509,7 +510,7 @@ function share() {
   }
   hall.setVisible(owner === 'hall' && a > 0); if (house) house.setActive(owner === 'house' && b > 0); if (owner === 'house' && b > innerHeight * .6 && !houseUsed) houseHint(true);
 }
-function houseHint(on) { clearTimeout(houseHintT); if (on) { houseUsed = true; hsHint.classList.add('on'); houseHintT = setTimeout(() => hsHint.classList.remove('on'), 4600); } else hsHint.classList.remove('on'); }
+function houseHint(on) { clearTimeout(houseHintT); if (on) { houseUsed = true; hs.classList.add('hinting'); hsHint.classList.add('on'); houseHintT = setTimeout(() => houseHint(false), 4600); } else { hs.classList.remove('hinting'); hsHint.classList.remove('on'); } }
 function loadHouse() {
   if (houseP) return; houseP = import('/link/house/house.js?v=20261223e').then((m) => m.createHouse({ renderer: hall.renderer, reduceMotion })).then((h) => {
     house = window.__house = h; for (const k in h.PARTS) worn[h.PARTS[k].same || k] = h.PARTS[h.PARTS[k].same || k].c; if (owner === 'hall') hall.resize();
