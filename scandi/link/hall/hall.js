@@ -434,10 +434,14 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     for (let i = 0; i < 6; i++) { await rest(); put(w); for (const m of show) m.visible = !panes.includes(m); for (const m of w.cast) m.visible = true; setSun(w.az, w.el); U.uSunE.value.set(...SUN_E); U.uBounce.value = .92 * w.bounce; U.uSky.value = w.skyK; U.uLift.value = w.lift; U.uLamp.value = w.lamp; U.uFocus.value = 1; shadowPass(); envFace(w, i); for (const m of [...show, ...w.cast]) m.visible = false; put(RA); }
     await rest(); RB = w; RB.dirty = 6; if (O.on && !O.touched) api.view(O.view); return w;
   }
-  // 느린 기기에서는 해상도와 빛줄기 계산을 스스로 줄인다
+  // 느린 기기에서는 해상도와 빛줄기 계산을 스스로 줄인다. 꽤 줄였는데도 그대로면 그림이 무거운 탓이 아니라
+  // 기기가 초당 장면 수를 묶어 둔 것(절전 모드 등)이므로 줄인 것을 되돌린다 — 안 그러면 흐리기만 하고 빨라지지 않는다
+  const keepQ = () => ({ dpr: Q.dpr, steps: U.uSteps.value }), best = keepQ(); let good = null, top = 0, held = 0, undo = 0;
   function tune(dt) {
     if ((job && !RB) || (R.mix > 0 && R.mix < 1)) { frames = 0; acc = 0; return; }                    // 준비하거나 넘어가는 동안의 느린 장면은 세지 않는다
-    acc += dt; if (++frames < 36) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = 0; return; } if (++slow < 2) return; slow = 0;
+    acc += dt; if (++frames < 36) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = top = held = 0; good = keepQ(); return; } if (ms < held * 1.25 || ++slow < 2) return; slow = held = 0;
+    if (top && ms > top * .93 && undo < 3 && (Q.dpr * Q.dpr < best.dpr * best.dpr * .62 || (Q.dpr <= .85 && !U.uSteps.value))) { const q = good || best; undo++; top = 0; held = ms; Q.dpr = q.dpr; U.uSteps.value = q.steps; resize(); return; }
+    top = top || ms;
     if (Q.dpr > 1.3) { Q.dpr = Math.max(1.25, Q.dpr * .8); resize(); } else if (U.uSteps.value > 0) { U.uSteps.value = U.uSteps.value > 5 ? 5 : 0; } else if (Q.dpr > .85) { Q.dpr = .85; resize(); }
   }
   let last = 0, raf = 0;
