@@ -16,8 +16,8 @@ def denoise(a):
     bpy.ops.render.render(write_still=True)
     r=bpy.data.images.load('/tmp/_out.exr'); r.colorspace_settings.name='Non-Color'; q=np.zeros(w*h*4,np.float32); r.pixels.foreach_get(q); return q.reshape(h,w,4)[:,:,:3]
 if __name__=='__main__':
-    from PIL import Image
+    from PIL import Image; import os; D=sys.argv[1] if len(sys.argv)>1 else 'bake'
     for n in ('sky','sun'):
-        a=np.load(f'bake/{n}.npy'); a=np.minimum(a,12); q=denoise(a); np.save(f'bake/{n}_dn.npy',q); print(n,a.mean(),q.mean(),q.shape)
+        a=np.load(f'{D}/{n}.npy'); a=np.minimum(a,12); q=denoise(a); np.save(f'{D}/{n}_dn.npy',q); print(n,a.mean(),q.mean(),q.shape)
         t=lambda x:Image.fromarray((np.clip(x/3,0,1)**(1/2.2)*255).astype(np.uint8)[::-1])
-        s=Image.new('RGB',(1610,800)); s.paste(t(a).resize((800,800)),(0,0)); s.paste(t(q).resize((800,800)),(810,0)); s.save(f'out/lm_{n}.png')
+        s=Image.new('RGB',(1610,800)); s.paste(t(a).resize((800,800)),(0,0)); s.paste(t(q).resize((800,800)),(810,0)); os.makedirs('out',exist_ok=True); s.save(f'out/lm_{D}_{n}.png')
