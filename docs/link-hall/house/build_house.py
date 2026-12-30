@@ -276,7 +276,7 @@ def bedroom():
 # ───────────────────────── 욕실
 def bath():
     H=3.0; X0,X1=16.2,23.0
-    bx(X0,X1,0,8.0,-.05,0,'bfloor',drop='blrnf'); wall('y',8.0,8.2,X0,X1+.2,0,H+.5,'bwall'); wall('x',X1,X1+.2,0,8.0,0,H+.5,'bwall',holes=[(.4,3.6,0,H)])
+    bx(X0-.2,X1,0,8.0,-.05,0,'bfloor',drop='blrnf'); wall('y',8.0,8.2,X0,X1+.2,0,H+.5,'bwall'); wall('x',X1,X1+.2,0,8.0,0,H+.5,'bwall',holes=[(.4,3.6,0,H)])
     glazing('y',0,X0,X1,0,H,1.7,d=.12); glazing('x',X1+.1,.4,3.6,0,H,1.6); bx(X0-.2,X1+.2,-1.4,.1,H,H+.5,'plaster')
     bx(X0,X0+.02,2.6,8.0,0,H,'bwall',drop='lb')
     ceiling(X0,X1,0,8.0,H,drop=.22,wd=.7)

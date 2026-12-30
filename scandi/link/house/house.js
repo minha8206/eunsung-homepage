@@ -57,10 +57,11 @@ vec3 air(vec3 c, vec3 p){
   float g = dot(r, uSunDir); return c + uSunE * (s / uSteps) * M * .0011 * (1. + .9 * g * g);
 }`;
 const V_STATIC = /* glsl */`
-in vec2 lm; in vec4 vl; out vec3 vP; centroid out vec3 vN; out vec2 vU; centroid out vec2 vL; out vec4 vR; centroid out vec4 vC; uniform mat4 uMirror;
-void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv / 2048.; vL = lm; vC = vl; vR = uMirror * vec4(vP, 1.); gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
+in vec2 lm; in vec4 vl; out vec3 vP; centroid out vec3 vN; out vec2 vU; centroid out vec2 vL; centroid out vec4 vC;
+void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; vU = uv / 2048.; vL = lm; vC = vl; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }`;
 const F_STATIC = COMMON + /* glsl */`
-in vec3 vP; centroid in vec3 vN; in vec2 vU; centroid in vec2 vL; in vec4 vR; centroid in vec4 vC; out vec4 o;
+in vec3 vP; centroid in vec3 vN; in vec2 vU; centroid in vec2 vL; centroid in vec4 vC; out vec4 o; uniform mat4 uMirror;
+// 바닥에 비친 그림(uPlanar)의 알파에는 비친 것의 높이(2m 까지)가 들어 있다. 바닥에 닿은 곳은 또렷하고 위로 갈수록 번진다 — 번짐이 벽 밑동을 넘어가 바깥 하늘이 새는 일이 없다
 uniform sampler2D uSkyMap, uSunMap, uLampMap, uAlb, uAlb2, uPlanar; uniform samplerCube uEnv; uniform vec3 uTint, uTint2, uBoxMin, uBoxMax, uEnvPos, uAnchor;
 uniform float uHasTex, uRough, uF0, uJoint, uMetal, uEmit, uMixT, uSpan, uDetail, uBump, uEnvOn, uFloor, uCloth, uPulse, uEnvLod, uWarm, uMatte, uFill, uPlan; uniform sampler2D uWeave; uniform vec3 uWv, uSkyT, uSunT;
 vec3 lmp(sampler2D t, float r){ return pow(texture(t, vL).rgb, vec3(2.2)) * r; }
@@ -84,12 +85,12 @@ void main(){
   if (uEnvOn > .5){
     vec3 R = reflect(-V, Ns) + 1e-5, a = (uBoxMax - vP) / R, b = (uBoxMin - vP) / R, m = max(a, b); float t = max(min(min(m.x, m.y), m.z), .05); vec3 e = textureLod(uEnv, vP + R * t - uEnvPos, uRough * uEnvLod).rgb; float occ = sat01(dot(irr, vec3(.33)) * mix(1.6, 5., uDusk));
     if (uFloor > .5 && uLinear < .5 && vP.y < .03 && N.y > .9){
-      vec2 q = vR.xy / vR.w + Ns.xz * .05; vec3 z = vec3(0.); float ws = 0., jj = ign(gl_FragCoord.xy + 17.);
-      for (int i = 0; i < 5; i++){ float f = (float(i) + jj) / 5. - .5, w = exp(-f * f * 5.); z += textureLod(uPlanar, q + vec2(f * .006, f * .055), 1.9 + abs(f) * 2.2).rgb * w; ws += w; } e = z / ws; occ = 1.; F = min(F * 2.0, vec3(.6)); dif *= .84;
+      vec4 m4 = uMirror * vec4(vP.x, .02 + .0025 * dist, vP.z, 1.); vec2 q = m4.xy / m4.w + Ns.xz * .05; vec3 z = vec3(0.); float ws = 0., jj = ign(gl_FragCoord.xy + 17.), sp = sat01(textureLod(uPlanar, q, 0.).a * 44. / dist);
+      for (int i = 0; i < 5; i++){ float f = (float(i) + jj) / 5. - .5, w = exp(-f * f * 5.); z += textureLod(uPlanar, q + vec2(f * .006, f * .055) * sp, (1.9 + abs(f) * 2.2) * sp).rgb * w; ws += w; } e = z / ws; occ = 1.; F = min(F * 2.0, vec3(.6)); dif *= .84;
     }
     spec += e * F * occ * uMatte; vec3 H = normalize(V - uSunDir); float al = uRough * uRough + .01, nh = max(dot(Ns, H), 0.), dd = nh * nh * (al * al - 1.) + 1., D = al * al / (PI * dd * dd); spec += dir * PI * ndl * D * .25 / max(nv * ndl + .08, .08) * (F0 + (1. - F0) * pow(sat01(1. - dot(V, H)), 5.)) * .5;
   }
-  vec3 c = dif + spec; if (uEmit > 0.) c = vec3(1., .84, .64) * uEmit * uWarm; c += uPulse * vec3(1., .93, .80) * (.10 + .5 * pow(1. - nv, 2.)) * mix(1.2, .5, uDusk); o = finish(air(c, vP));
+  vec3 c = dif + spec; if (uEmit > 0.) c = vec3(1., .84, .64) * uEmit * uWarm; c += uPulse * vec3(1., .93, .80) * (.10 + .5 * pow(1. - nv, 2.)) * mix(1.2, .5, uDusk); o = finish(air(c, vP)); if (uLinear > .5) o.a = sat01(vP.y * .5 - .01);
 }`;
 const V_PLAIN = 'out vec3 vP, vN; void main(){ vP = (modelMatrix * vec4(position, 1.)).xyz; vN = normal; gl_Position = projectionMatrix * viewMatrix * vec4(vP, 1.); }';
 const F_DOME = COMMON + 'in vec3 vP, vN; out vec4 o; void main(){ vec3 c = vista(normalize(vP - cameraPosition)); if (uLinear < .5){ float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, mix(1.14, 1.05, uDusk)), 0.) * mix(.80, 1., uDusk); } o = finish(c); }';
@@ -300,8 +301,7 @@ export async function createHouse({ renderer, reduceMotion = false }) {
     for (const k in PQ) { const q = PQ[k], u = PU[k]; q.t = dt ? Math.min(1, q.t + dt / 1.1) : 1; u.uMixT.value = Math.max(q.t, .001); u.uPulse.value = 0; if (q.t >= 1) { u.uAlb.value = u.uAlb2.value; u.uTint.value.copy(u.uTint2.value); u.uMixT.value = 0; delete PQ[k]; envQ.add(PARTS[k].r); } }
     for (const k in PU) { const u = PU[k].uPulse; if (u.value > 0) u.value = Math.max(0, u.value - dt * 1.1); }
     seen = api.all ? ALL : seeing(); show(seen); ringA += (ringG - ringA) * (1 - Math.exp(-dt * 10)); ring.material.opacity = ringA * .85; const rv = ringA > .01; ring.visible = false;
-    // 바닥에 비치는 그림에는 방을 모두 그린다: 벽 밑동에서 반사가 번질 때 옆방 대신 하늘이 새어 푸른 줄이 생긴다
-    if (!(planarSkip && tick2 % 2)) { show(ALL); mirror(); U.uLinear.value = 1; U.uEnvOn.value = 0; const p = U.uPlanar.value; U.uPlanar.value = black; panes.forEach((m) => { m.visible = false; }); if (coarse) for (const m of plants) m.visible = false; else cullPlants(vcam); renderer.setRenderTarget(planarRT); renderer.clear(); renderer.render(scene, vcam); renderer.setRenderTarget(null); U.uPlanar.value = p; U.uLinear.value = 0; U.uEnvOn.value = 1; show(seen); }
+    if (!(planarSkip && tick2 % 2)) { mirror(); U.uLinear.value = 1; U.uEnvOn.value = 0; const p = U.uPlanar.value; U.uPlanar.value = black; panes.forEach((m) => { m.visible = false; }); if (coarse) for (const m of plants) m.visible = false; else cullPlants(vcam); renderer.setRenderTarget(planarRT); renderer.clear(); renderer.render(scene, vcam); renderer.setRenderTarget(null); U.uPlanar.value = p; U.uLinear.value = 0; U.uEnvOn.value = 1; show(seen); }
     ring.visible = rv; cullPlants(cam); U.uPix.value = 2 * Math.tan(rad(cam.fov / 2)) / U.uRes.value.y; renderer.render(scene, cam);
   }
   function tune(dt) { if (warm < 90) { warm++; return; } acc += dt; if (++frames < 40) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = 0; return; } if (++slow < 2) return; slow = 0; if (Q.dpr > 1.3) { Q.dpr = Math.max(1.2, Q.dpr * .8); size(); } else if (!planarSkip) { planarSkip = 1; thin(); } else if (U.uSteps.value > 0) U.uSteps.value = U.uSteps.value > 4 ? 4 : 0; else if (Q.dpr > .85) { Q.dpr = .85; size(); } }
