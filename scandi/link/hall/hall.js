@@ -122,7 +122,7 @@ const FRAG_LEAF = GLSL_COMMON + /* glsl */`
 in vec3 vP, vN; in vec2 vT; in float vOcc, vRnd; out vec4 o; uniform sampler2D uLeaf, uLeafA;
 void main(){
   float a = texture(uLeafA, vT).r; if (uLinear > .5) { if (a < .45) discard; a = 1.; } else { a = (a - .42) / max(fwidth(a), .02) + .5; if (a < .12) discard; a = clamp(a, 0., 1.); }
-  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec3 alb = pow(texture(uLeaf, vT).rgb, vec3(2.2)) * vec3(.50, .44, .30); alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.05, 1.04, .72), alb, .7) * mix(.78, 1.16, vRnd);
+  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec3 alb = pow(texture(uLeaf, vT).rgb, vec3(2.2)) * vec3(.62, .55, .33); alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.05, 1.04, .72), alb, .7) * mix(.78, 1.16, vRnd);
   float S = shadow(vP - uSunDir * .02, ign(gl_FragCoord.xy)), nl = dot(N, -uSunDir), oc = vOcc * vOcc, tr = pow(max(dot(V, uSunDir), 0.), 3.) * .8 + .28;
   vec3 win = vec3(1.9, 2.05, 2.2) * uSky * (.45 + .55 * smoothstep(-1., .9, dot(N, normalize(vec3(-.9, .35, .1))))), fill = vec3(.95, .9, .82) * uBounce;
   vec3 c = alb * (win + fill) * mix(.35, 1., oc) + uSunE * S * mix(.5, 1., vOcc) * (alb * max(nl * .75 + .2, 0.) + alb * vec3(1.15, 1.08, .4) * tr * .5); vec3 H = normalize(V - uSunDir);
@@ -189,7 +189,8 @@ const CENTER = [0, 1.0, -9.15];
 const FENCE = [[1, 0, 3.5], [-1, 0, 3.4], [0, -1, 12.25], [0, 1, -4.1], [.861, .509, -.753], [-.847, -.532, 7.546]];
 
 export async function createHall({ canvas, onReady, reduceMotion = false }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
+  // 화면을 불투명하게 직접 만든다: three 는 alpha: false 를 줘도 투명한 화면을 만들어서, 나뭇잎 가장자리로 페이지의 흰 바탕이 비쳤다(잎이 꽃처럼 하얗게 보임)
+  const renderer = new THREE.WebGLRenderer({ canvas, context: canvas.getContext('webgl2', { alpha: false, depth: true, stencil: false, antialias: true, powerPreference: 'high-performance' }), antialias: true, alpha: false, powerPreference: 'high-performance' });
   const gl = renderer.getContext();
   if (!gl.getExtension('EXT_color_buffer_float') && !gl.getExtension('EXT_color_buffer_half_float')) { renderer.dispose(); throw new Error('float'); }
   renderer.autoClear = true; renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.toneMapping = THREE.NoToneMapping; renderer.setClearColor(0xe9e7e3, 1);
@@ -197,8 +198,10 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   const Q = { dpr: Math.min(window.devicePixelRatio || 1, 2), steps: coarse ? 8 : 12, shadow: 2048, planar: coarse ? 512 : 768 };
 
   // ── 읽기
-  const tl = new THREE.TextureLoader();
-  const tex = (name, o = {}) => tl.loadAsync(DIR + name + VER).then((t) => {
+  // 사진 풀기는 크롬(갤럭시 · PC)에서는 다른 작업줄에 맡긴다: 큰 사진을 올릴 때 화면이 굳지 않게. 올리고 나면 바로 비운다
+  const BMP = !!window.createImageBitmap && /Chrome\//.test(navigator.userAgent), tl = new THREE.TextureLoader();
+  const pic = (u, seen) => (BMP ? fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.blob(); }).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((im) => { const t = new THREE.Texture(im); t.flipY = false; t.onUpdate = () => { t.onUpdate = null; seen && seen(t); im.close(); }; t.needsUpdate = true; return t; }) : tl.loadAsync(u));
+  const tex = (name, o = {}) => pic(DIR + name + VER, o.srgb && ((t) => lum(t))).then((t) => {
     t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = o.wrap || THREE.ClampToEdgeWrapping; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.mip === false ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   });
   const stone = (code, small) => tex((small ? 's/' : '') + code + '.webp', { srgb: true, wrap: THREE.MirroredRepeatWrapping });
@@ -378,6 +381,11 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     paint() { draw(performance.now(), 0); },                          // 한 장만 그린다(다른 구간에 화면을 넘겨주기 직전)
     start() { if (!raf) raf = requestAnimationFrame(tick); }, info: () => ({ dpr: Q.dpr, steps: U.uSteps.value, t: S.t, calls: renderer.info.render.calls, tris: renderer.info.render.triangles }), S, U, KEYS, cam, rekey() { KK = keys(); }, renderer,
   };
-  resize(); shadowPass(); setSun(SUN_AZ, SUN_EL); U.uSunE.value.set(...SUN_E); shadowPass(); envPass(); envDirty = 1;
+  // 준비는 조금씩: 사진은 나눠 올리고, 그리는 프로그램은 뒤에서 다 만들어질 때까지 기다린다(한꺼번에 하면 첫 화면이 1초쯤 굳는다)
+  const rest = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); let mark = performance.now(); const breathe = async () => { if (performance.now() - mark > 7) { await rest(); mark = performance.now(); } };
+  for (const t of [wm105, cm104, floorT, oakT, envT, skyMap, sunMap, goboMap, noise, leafT, leafTA, bark, ...disp]) { renderer.initTexture(t); await breathe(); }
+  resize(); setSun(SUN_AZ, SUN_EL); U.uSunE.value.set(...SUN_E); renderer.compile(scene, cam); await rest(); renderer.compile(dScene, dummy);
+  for (let i = 0; i < 400 && renderer.info.programs.some((p) => !p.isReady()); i++) await new Promise((r) => setTimeout(r, 12));
+  await rest(); shadowPass(); await rest(); envPass(); envDirty = 1; await rest();
   onReady && onReady(api); return api;
 }

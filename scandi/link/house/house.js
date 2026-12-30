@@ -150,8 +150,10 @@ export async function createHouse({ renderer, reduceMotion = false }) {
   const hi = !coarse && maxTex >= 8192;
   const Q = { dpr: Math.min(window.devicePixelRatio || 1, coarse ? 2 : 1.75), steps: coarse ? 6 : 10, shadow: coarse || maxTex < 8192 ? 2048 : 4096, planar: coarse ? 448 : 720, env: coarse ? 128 : 256 };
   // ── 읽기
-  const tl = new THREE.TextureLoader(), cache = new Map();
-  const tex = (url, o = {}) => tl.loadAsync(url + VER).then((t) => { t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = o.wrap || THREE.ClampToEdgeWrapping; if (o.wrapS) t.wrapS = o.wrapS; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.mip === false ? 1 : aniso; return t; });
+  // 사진 풀기는 크롬(갤럭시 · PC)에서는 다른 작업줄에 맡긴다: 큰 사진을 올릴 때 화면이 굳지 않게. 올리고 나면 바로 비운다
+  const BMP = !!window.createImageBitmap && /Chrome\//.test(navigator.userAgent), tl = new THREE.TextureLoader(), cache = new Map();
+  const pic = (u, seen) => (BMP ? fetch(u).then((r) => { if (!r.ok) throw new Error(u); return r.blob(); }).then((b) => createImageBitmap(b, { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' })).then((im) => { const t = new THREE.Texture(im); t.flipY = false; t.onUpdate = () => { t.onUpdate = null; seen && seen(t); im.close(); }; t.needsUpdate = true; return t; }) : tl.loadAsync(u));
+  const tex = (url, o = {}) => pic(url + VER).then((t) => { t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = o.wrap || THREE.ClampToEdgeWrapping; if (o.wrapS) t.wrapS = o.wrapS; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.mip === false ? 1 : aniso; return t; });
   const stone = (c) => { if (!cache.has(c)) cache.set(c, tex(HALL + c + '.webp', { srgb: true, wrap: THREE.MirroredRepeatWrapping })); return cache.get(c); };
   const unpack = (buf) => { const n = new DataView(buf).getUint32(0, true), meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, n))), T = { f: Float32Array, H: Uint16Array, h: Int16Array, b: Int8Array, B: Uint8Array, I: Uint32Array }, a = {}; for (const k in meta.b) { const [off, len, t] = meta.b[k]; a[k] = new T[t](buf, 4 + n + off, len); } return { meta, a }; };
   const get = (u, gz) => fetch(u + VER).then((r) => { if (!r.ok) throw new Error(u); return gz ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer(); }).then(unpack);
@@ -325,9 +327,9 @@ export async function createHouse({ renderer, reduceMotion = false }) {
     still(x, z, yaw, pitch, n = 0, time = 12000) { C.touched = true; C.walk = null; Object.assign(C, { x, z, yaw, yawG: yaw, pitch, pitchG: pitch, room: roomAt(x, z), zoom: 1, zoomG: 1 }); night = nightG = n; for (let i = 0; i < 6; i++) { envQ.add(C.room); draw(time, 0); envQ.delete(C.room); if (!i) for (const r in PQ) PQ[r].t = 1; if (i) break; } },
     stillAll() { for (const r of 'LKBWHT') { envPass(r); envQ.delete(r); } },
   };
-  const rest = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); });
-  for (const t of [skyMap, sunMap, lampMap, noise, skyD, skyE, visD, visE, waves, boucle, linenT, leatherT, lawnT, gravelT, leafT, leafTA, bark, tuftT, ...st]) { renderer.initTexture(t); await rest(); }
-  if (renderer.compileAsync) await renderer.compileAsync(scene, cam).catch(() => {});
+  const rest = () => new Promise((r) => { const t = setTimeout(r, 60); requestAnimationFrame(() => { clearTimeout(t); r(); }); }); let mark = performance.now(); const breathe = async () => { if (performance.now() - mark > 7) { await rest(); mark = performance.now(); } };
+  for (const t of [skyMap, sunMap, lampMap, noise, skyD, skyE, visD, visE, waves, boucle, linenT, leatherT, lawnT, gravelT, leafT, leafTA, bark, tuftT, ...st]) { renderer.initTexture(t); await breathe(); }
+  renderer.compile(scene, cam); await rest(); renderer.compile(dScene, dummy); renderer.compile(lScene, dummy); for (let i = 0; i < 600 && renderer.info.programs.some((p) => !p.isReady()); i++) await new Promise((r) => setTimeout(r, 12));
   size0(); place(); light(); target(sunRT, dScene); await rest(); target(leafRT, lScene); await rest(); shDirty = false;
   for (const r of 'LKBWHT') { envPass(r); await rest(); }
   return api;
