@@ -108,36 +108,31 @@ void main(){
   vec3 c = dif + spec + max(uEmit, 0.) * vec3(1., .86, .68); if (uEmit < 0.) c = vec3(6., 5.6, 4.9) * (.96 + n1.b * .2); o = finish(air(c, vP) * (1. - .26 * uFocus * uStage));
 }`.replace('vec3 L2(', 'float sat1(float x){ return clamp(x, 0., 1.); }\nvec3 L2(');
 
-const VERT_WIND = /* glsl */`
-vec3 sway(vec3 p, float flex){ float t = uTime; vec3 w = vec3(sin(t * .8 + p.z * 1.1) + .5 * sin(t * 1.9 + p.x * 2.3), .25 * sin(t * 1.3 + p.x * 1.7), sin(t * .63 + p.x * 1.4) * .6 + .4 * sin(t * 2.1 + p.y * 2.)); return p + w * flex * uWind; }`;
-const VERT_BRANCH = /* glsl */`
-in vec4 bp; in vec4 bn; out vec3 vP, vN; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass, uTree;
-${VERT_WIND}
-void main(){ vec3 p = bp.xyz * 4.; p = sway(p, .008 * smoothstep(.4, 3., p.y) * 1.6) + uRoot; vP = p; vN = bn.xyz; gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
-const VERT_LEAF = /* glsl */`
-in vec3 position0; in vec4 lp, ld, ln; out vec3 vP, vN; out float vOcc, vRnd, vK; uniform vec3 uRoot; uniform float uTime, uWind; uniform mat4 uVP; uniform float uDepthPass, uTree;
-${VERT_WIND}
-void main(){
-  vec3 c = lp.xyz * 4., D = normalize(ld.xyz), N = normalize(ln.xyz); float l = lp.w * .1, rnd = ld.w; if (uDepthPass < .5) l *= smoothstep(.35, 1.0, distance(cameraPosition, c + uRoot)) * smoothstep(rnd * .5, rnd * .5 + .5, uTree);
-  c = sway(c, .008 * smoothstep(.4, 3., c.y) * 1.6); float f = sin(uTime * (2.2 + rnd * 2.) + rnd * 40.) * .22 * uWind; D = normalize(D + N * f); N = normalize(N - D * dot(N, D)); vec3 S = cross(D, N);
-  vec3 p = c + D * position0.y * l + S * position0.x * l * .125 + N * position0.z * l * .045 + uRoot; vP = p; vN = normalize(N + S * position0.x * -.35); vOcc = ln.w; vRnd = rnd; vK = position0.y;
-  gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.);
-}`;
+// 나무: 실물을 스캔한 것(Poly Haven tree_small_02, CC0). uTree 가 0 으로 가면 카메라 앞에서 비켜 준다
+const TREE_WIND = `uniform float uTime, uWind; vec3 sway(vec3 p, float h){ float t = uTime; vec3 w = vec3(sin(t * .8 + p.z * .9 + p.x * .3) + .5 * sin(t * 1.9 + p.x * 1.7), .22 * sin(t * 1.3 + p.x * 1.1), sin(t * .63 + p.x * .8) * .6 + .4 * sin(t * 2.1 + p.y * 1.5)); return p + w * h * h * uWind * .0032; }`;
+const VERT_BRANCH = `in vec4 sp, sn; in vec2 su; out vec3 vP, vN; out vec2 vT; uniform vec4 uRoot4; uniform vec2 uRot; uniform float uDepthPass; uniform mat4 uVP; ${TREE_WIND}
+void main(){ vec3 q = sp.xyz / 7000.; vec3 p = vec3(q.x * uRot.x + q.z * uRot.y, q.y, q.z * uRot.x - q.x * uRot.y) * uRoot4.w + uRoot4.xyz; p = sway(p, q.y); vP = p; vN = vec3(sn.x * uRot.x + sn.z * uRot.y, sn.y, sn.z * uRot.x - sn.x * uRot.y); vT = su / 4096.; gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+const VERT_LEAF = `in vec2 qd; in vec4 lc, lx, ly; out vec3 vP, vN; out vec2 vT; out float vOcc, vRnd; uniform vec4 uRoot4, uBox[24]; uniform vec2 uRot; uniform float uDepthPass, uTree; uniform mat4 uVP; ${TREE_WIND}
+vec3 rot(vec3 q){ return vec3(q.x * uRot.x + q.z * uRot.y, q.y, q.z * uRot.x - q.x * uRot.y); }
+void main(){ vec3 c = lc.xyz / 7000.; float id = floor(lc.w / 256.); vOcc = (lc.w - id * 256.) / 255.; vRnd = fract(c.x * 17.3 + c.z * 9.1 + c.y * 5.7); float sz = .14 * 1.34; if (uDepthPass < .5) sz *= smoothstep(vRnd * .5, vRnd * .5 + .5, uTree); vec3 X = lx.xyz * lx.w * sz, Y = ly.xyz * ly.w * sz; vec4 bx = uBox[int(id)];
+  vec3 Fn = normalize(cross(lx.xyz, ly.xyz)); float fl = sin(uTime * (2. + vRnd * 2.) + vRnd * 40.) * .10 * uWind; vec3 q = c + X * qd.x + Y * qd.y + Fn * (fl * length(Y) * (qd.y + 1.) + (1. - qd.x * qd.x) * length(X) * -.12); vec3 cw = rot(c) * uRoot4.w + uRoot4.xyz, p = rot(q) * uRoot4.w + uRoot4.xyz; p += sway(cw, c.y) - cw;
+  if (uDepthPass < .5) p = mix(cw, p, smoothstep(.35, 1., distance(cameraPosition, cw))); vP = p; vN = normalize(rot(Fn)); vec3 rad = normalize(rot(c - vec3(0., 2.9, .7)) + vec3(0., .15, 0.)); vN = normalize(vN * sign(dot(vN, rad) + 1e-4) * .8 + rad * .75); vT = mix(bx.xy, bx.zw, qd * .5 + .5); gl_Position = uDepthPass > .5 ? uVP * vec4(p, 1.) : projectionMatrix * viewMatrix * vec4(p, 1.); }`;
+const DEPTH_LEAF = 'precision mediump float; in vec2 vT; out vec4 o; uniform sampler2D uLeafA; void main(){ if (texture(uLeafA, vT).r < .45) discard; o = vec4(1.); }';
 const FRAG_LEAF = GLSL_COMMON + /* glsl */`
-in vec3 vP, vN; in float vOcc, vRnd, vK; out vec4 o;
+in vec3 vP, vN; in vec2 vT; in float vOcc, vRnd; out vec4 o; uniform sampler2D uLeaf, uLeafA;
 void main(){
-  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); float side = dot(N, V) < 0. ? -1. : 1.; N *= side;
-  vec3 top = mix(vec3(.105, .150, .055), vec3(.200, .235, .110), vRnd), under = vec3(.300, .330, .225); bool isTop = vN.y > 0.; vec3 alb = mix(under, top, (dot(vN, V) > 0.) ? 1. : 0.);
-  float S = shadow(vP - uSunDir * .02, ign(gl_FragCoord.xy)); float nl = dot(N, -uSunDir);
+  float a = texture(uLeafA, vT).r; if (uLinear > .5) { if (a < .45) discard; a = 1.; } else { a = (a - .42) / max(fwidth(a), .02) + .5; if (a < .12) discard; a = clamp(a, 0., 1.); }
+  vec3 V = normalize(cameraPosition - vP), N = normalize(vN); if (dot(N, V) < 0.) N = -N; vec3 alb = pow(texture(uLeaf, vT).rgb, vec3(2.2)) * vec3(.50, .44, .30); alb = mix(vec3(dot(alb, vec3(.3, .6, .1))) * vec3(1.05, 1.04, .72), alb, .7) * mix(.78, 1.16, vRnd);
+  float S = shadow(vP - uSunDir * .02, ign(gl_FragCoord.xy)), nl = dot(N, -uSunDir), oc = vOcc * vOcc, tr = pow(max(dot(V, uSunDir), 0.), 3.) * .8 + .28;
   vec3 win = vec3(1.9, 2.05, 2.2) * uSky * (.45 + .55 * smoothstep(-1., .9, dot(N, normalize(vec3(-.9, .35, .1))))), fill = vec3(.95, .9, .82) * uBounce;
-  vec3 c = alb * (win + fill) * vOcc * vOcc * .95 + uSunE * S * (alb * max(nl, 0.) + alb * vec3(1.5, 1.9, .5) * max(-nl, 0.) * .75);
-  c += pow(sat01(1. - dot(N, V)), 4.) * .10 * win * vOcc; o = finish(air(c, vP) * (1. - .26 * uFocus));
+  vec3 c = alb * (win + fill) * mix(.35, 1., oc) + uSunE * S * mix(.5, 1., vOcc) * (alb * max(nl * .75 + .2, 0.) + alb * vec3(1.15, 1.08, .4) * tr * .5); vec3 H = normalize(V - uSunDir);
+  c += (uSunE * S * pow(max(dot(N, H), 0.), 26.) * .05 + win * .022 * oc) * (.5 + pow(1. - max(dot(N, V), 0.), 3.)); o = finish(air(c, vP) * (1. - .26 * uFocus)); o.a = a;
 }`;
 const FRAG_BRANCH = GLSL_COMMON + /* glsl */`
-in vec3 vP, vN; out vec4 o; uniform sampler2D uNoise;
+in vec3 vP, vN; in vec2 vT; out vec4 o; uniform sampler2D uBark;
 void main(){
   if (uTree < .999 && ign(gl_FragCoord.xy + 3.) > uTree) discard;
-  vec3 N = normalize(vN); float n = texture(uNoise, vec2(atan(N.x, N.z) * .5, vP.y * 1.3)).b; vec3 alb = mix(vec3(.13, .105, .080), vec3(.36, .31, .25), smoothstep(.3, .75, n));
+  vec3 N = normalize(vN), alb = pow(texture(uBark, vT).rgb, vec3(2.2)) * 1.2;
   float S = shadow(vP + N * .01, ign(gl_FragCoord.xy)); vec3 amb = vec3(1.5, 1.55, 1.6) * uSky * (.25 + .75 * smoothstep(-.6, 1., dot(N, vec3(-.93, .3, .2)))) + vec3(.7, .64, .56) * uBounce;
   o = finish(air(alb * (amb * .8 + uSunE * S * max(dot(N, -uSunDir), 0.)), vP) * (1. - .26 * uFocus));
 }`;
@@ -180,6 +175,7 @@ const KEYS = {
     { az: 20, el: 14, d: 5.0, hf: 60, sy: -.02, sx: .30, f: 6 },
   ],
 };
+const TREE = { s: .74, rot: .9, dx: 0, dz: 0 };
 // ───────── 손으로 둘러보기. t 는 바라보는 점, az 는 앞(0) → 오른쪽(90) → 뒤(180), el 은 내려다보는 각도, d 는 거리
 const VIEWS = {
   all: { t: [0, .95, -9.15], az: 27, el: 19, d: 4.5, tall: { az: 36, el: 20, d: 4.15 } },
@@ -206,9 +202,9 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = t.wrapT = o.wrap || THREE.ClampToEdgeWrapping; t.generateMipmaps = o.mip !== false; t.minFilter = o.mip === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter; t.anisotropy = o.mip === false ? 1 : Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t;
   });
   const stone = (code, small) => tex((small ? 's/' : '') + code + '.webp', { srgb: true, wrap: THREE.MirroredRepeatWrapping });
-  const bin = (n) => fetch(DIR + n + VER).then((r) => { if (!r.ok) throw new Error(n); return r.arrayBuffer(); }).then(readPack);
+  const bin = (n, gz) => fetch(DIR + n + VER).then((r) => { if (!r.ok) throw new Error(n); return gz ? new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer() : r.arrayBuffer(); }).then(readPack);
   const DISP = ['ST105', 'CC101', 'WM101', 'ST104', 'ST107', 'CM104', 'ST112'];
-  const [space, tree, skyMap, sunMap, goboMap, noise, oakT, wm105, cm104, floorT, envT, ...disp] = await Promise.all([bin('space.bin'), bin('tree.bin'), tex('sky.webp', { mip: false }), tex('sun.webp', { mip: false }), tex('gobo.webp'), tex('noise.webp', { wrap: THREE.RepeatWrapping }), stone('OAK'), stone('WM105'), stone('CM104'), stone('CC102'), stone('ST105'), ...DISP.map((c) => stone(c, true))]);
+  const [space, tree, skyMap, sunMap, goboMap, noise, oakT, wm105, cm104, floorT, envT, leafT, leafTA, bark, ...disp] = await Promise.all([bin('space.bin'), bin('tree.bin', true), tex('sky.webp', { mip: false }), tex('sun.webp', { mip: false }), tex('gobo.webp'), tex('noise.webp', { wrap: THREE.RepeatWrapping }), stone('OAK'), stone('WM105'), stone('CM104'), stone('CC102'), stone('ST105'), ...['leaf-t.webp', 'leaf-t-a.webp', 'bark.webp'].map((n) => tex(n, { wrap: THREE.RepeatWrapping })), ...DISP.map((c) => stone(c, true))]);
 
   // ── 그림자 · 반사 · 주변 반사용 버퍼
   const sunRT = new THREE.WebGLRenderTarget(Q.shadow, Q.shadow, { depthTexture: new THREE.DepthTexture(Q.shadow, Q.shadow, THREE.UnsignedIntType), minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -237,16 +233,15 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   });
   const hall = new THREE.Mesh(sg, list); hall.frustumCulled = false; scene.add(hall);
   // 나무
-  const ta = tree.a, bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)); bg.setAttribute('bp', new THREE.BufferAttribute(ta.p, 4, true)); bg.setAttribute('bn', new THREE.BufferAttribute(ta.n, 4, true)); bg.setIndex(new THREE.BufferAttribute(ta.i, 1));
-  const lg = new THREE.InstancedBufferGeometry(); lg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3));
-  lg.setAttribute('position0', new THREE.BufferAttribute(new Float32Array([0, 0, 0, .9, .3, 1, -.9, .3, 1, 1, .55, 1, -1, .55, 1, .62, .8, .6, -.62, .8, .6, 0, 1, 0, 0, .3, 0, 0, .55, 0, 0, .8, 0]), 3)); lg.setIndex([0, 1, 8, 0, 8, 2, 1, 3, 9, 1, 9, 8, 8, 9, 4, 8, 4, 2, 3, 5, 10, 3, 10, 9, 9, 10, 6, 9, 6, 4, 5, 7, 10, 10, 7, 6]);
-  lg.setAttribute('lp', new THREE.InstancedBufferAttribute(ta.lp, 4, true)); lg.setAttribute('ld', new THREE.InstancedBufferAttribute(ta.ld, 4, true)); lg.setAttribute('ln', new THREE.InstancedBufferAttribute(ta.ln, 4, true)); lg.instanceCount = ta.lp.length / 4;
-  const sm = (v, f) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, uniforms: U });
-  const trunk = new THREE.Mesh(bg, sm(VERT_BRANCH, FRAG_BRANCH)), leaf = new THREE.Mesh(lg, sm(VERT_LEAF, FRAG_LEAF)); trunk.frustumCulled = leaf.frustumCulled = false; scene.add(trunk, leaf);
+  const ta = tree.a, none = new THREE.BufferAttribute(new Float32Array(3), 3), bg = new THREE.BufferGeometry(); bg.setAttribute('position', none); bg.setAttribute('sp', new THREE.BufferAttribute(ta.tp, 4)); bg.setAttribute('sn', new THREE.BufferAttribute(ta.tn, 4, true)); bg.setAttribute('su', new THREE.BufferAttribute(ta.tu, 2)); bg.setIndex(new THREE.BufferAttribute(ta.ti, 1));
+  const lg = new THREE.InstancedBufferGeometry(); lg.setAttribute('position', none); lg.setAttribute('qd', new THREE.BufferAttribute(new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), 2)); lg.setIndex([0, 1, 2, 2, 1, 3]); lg.setAttribute('lc', new THREE.InstancedBufferAttribute(ta.tc, 4)); lg.setAttribute('lx', new THREE.InstancedBufferAttribute(ta.tx, 4, true)); lg.setAttribute('ly', new THREE.InstancedBufferAttribute(ta.ty, 4, true)); lg.instanceCount = tree.meta.n;
+  const bx = tree.meta.box.map((q) => new THREE.Vector4(...q)); while (bx.length < 24) bx.push(new THREE.Vector4()); { const r = U.uRoot.value, k = TREE.rot; Object.assign(U, { uRoot4: { value: new THREE.Vector4(r.x + TREE.dx, r.y - .02, r.z + TREE.dz, TREE.s) }, uRot: { value: new THREE.Vector2(Math.cos(k), Math.sin(k)) }, uBox: { value: bx }, uLeaf: { value: leafT }, uLeafA: { value: leafTA }, uBark: { value: bark } }); }
+  const sm = (v, f, o = {}) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, uniforms: U, ...o });
+  const trunk = new THREE.Mesh(bg, sm(VERT_BRANCH, FRAG_BRANCH)), leaf = new THREE.Mesh(lg, sm(VERT_LEAF, FRAG_LEAF, { alphaToCoverage: true })); trunk.frustumCulled = leaf.frustumCulled = false; scene.add(trunk, leaf);
   const out = new THREE.Mesh(new THREE.PlaneGeometry(90, 40), sm(VERT_PLAIN, FRAG_OUT)); out.rotation.y = Math.PI / 2; out.position.set(-15, 8, -6); const out2 = out.clone(); out2.rotation.y = 0; out2.position.set(-20, 8, -24); const out3 = out.clone(); out3.rotation.y = Math.PI; out3.position.set(0, 8, 27); scene.add(out, out2, out3);
   // 해가 보는 장면
-  const depthFrag = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.); }', dScene = new THREE.Scene(), dU = { ...U, uDepthPass: { value: 1 } }, dm = (v) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: depthFrag, side: THREE.DoubleSide, uniforms: dU, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2.4, polygonOffsetUnits: 6 });
-  const dh = new THREE.Mesh(sg, dm('uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(position, 1.); }')); { const g2 = sg.clone(), skip = space.meta.g.filter(([n]) => n === 'lamp' || n === 'glow' || n === 'mark'), keep = []; sa.i.forEach((v, i) => { if (!skip.some(([, a, c]) => i >= a && i < a + c)) keep.push(v); }); g2.clearGroups(); g2.setIndex(keep); dh.geometry = g2; } const dt = new THREE.Mesh(bg, dm(VERT_BRANCH)), dl = new THREE.Mesh(lg, dm(VERT_LEAF)); for (const m of [dh, dt, dl]) { m.frustumCulled = false; dScene.add(m); }
+  const depthFrag = 'precision mediump float; out vec4 o; void main(){ o = vec4(1.); }', dScene = new THREE.Scene(), dU = { ...U, uDepthPass: { value: 1 } }, dm = (v, f = depthFrag) => new THREE.ShaderMaterial({ glslVersion: THREE.GLSL3, vertexShader: v, fragmentShader: f, side: THREE.DoubleSide, uniforms: dU, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2.4, polygonOffsetUnits: 6 });
+  const dh = new THREE.Mesh(sg, dm('uniform mat4 uVP; void main(){ gl_Position = uVP * vec4(position, 1.); }')); { const g2 = sg.clone(), skip = space.meta.g.filter(([n]) => n === 'lamp' || n === 'glow' || n === 'mark'), keep = []; sa.i.forEach((v, i) => { if (!skip.some(([, a, c]) => i >= a && i < a + c)) keep.push(v); }); g2.clearGroups(); g2.setIndex(keep); dh.geometry = g2; } const dt = new THREE.Mesh(bg, dm(VERT_BRANCH)), dl = new THREE.Mesh(lg, dm(VERT_LEAF, DEPTH_LEAF)); for (const m of [dh, dt, dl]) { m.frustumCulled = false; dScene.add(m); }
   // 지붕을 한 겹 더 띄워 둔다: 천장과 보가 만나는 모서리로 햇빛이 새지 않게
   { const roof = new THREE.Mesh(new THREE.BufferGeometry(), dh.material); roof.geometry.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-4.95, 11.1, 12.8, 4.1, 11.1, 12.8, 4.1, 11.1, -11.9, -4.95, 11.1, -11.9]), 3)); roof.geometry.setIndex([0, 1, 2, 0, 2, 3]); roof.frustumCulled = false; dScene.add(roof); }
   const dummy = new THREE.Camera();
@@ -353,7 +348,7 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     if (Q.dpr > 1.3) { Q.dpr = Math.max(1.25, Q.dpr * .8); resize(); } else if (U.uSteps.value > 0) { U.uSteps.value = U.uSteps.value > 5 ? 5 : 0; } else if (Q.dpr > .85) { Q.dpr = .85; resize(); }
   }
   let last = 0, raf = 0;
-  function tick(now) { raf = requestAnimationFrame(tick); const dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; if (!S.visible || document.hidden) { frames = 0; acc = 0; return; } draw(now, Math.min(dt, .05)); tune(dt); api.onFrame && api.onFrame(S.t, cam, W, H); }
+  function tick(now) { raf = requestAnimationFrame(tick); const dt = last ? Math.min(.1, (now - last) / 1000) : .016; last = now; if (!S.visible || document.hidden) { frames = 0; acc = 0; return; } tune(dt); draw(now, Math.min(dt, .05)); api.onFrame && api.onFrame(S.t, cam, W, H); }
 
   const LABELS = DISP.map((code, i) => ({ code, p: new THREE.Vector3(3.18 - .8 * .8, 0, 4.9 - 1.75 * i - .8 * .6) }));
   const vp = new THREE.Vector3(); let pick = 0;

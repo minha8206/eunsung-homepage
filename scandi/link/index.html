@@ -33,8 +33,8 @@
 <!-- 글꼴: 본문은 Pretendard 하나. 로고만 헤더와 같은 Cormorant Garamond(자체 호스팅) + Noto Serif KR("은성" 두 글자만 받는다). -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin.woff2">
 <link rel="modulepreload" href="/assets/vendor/three-0.160.0.module.min.js">
-<link rel="modulepreload" href="/link/hall/hall.js?v=20261223e">
-<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261223e" media="(max-aspect-ratio:1/1)">
+<link rel="modulepreload" href="/link/hall/hall.js?v=20261230a">
+<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261230a" media="(max-aspect-ratio:1/1)">
 <style>
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 </style>
@@ -172,7 +172,7 @@ h1,h2,p,figure{margin:0}
   <div class="stage" id="stage">
     <canvas id="gl" aria-label="대리석 벽과 아일랜드가 있는 큰 석재 홀의 3D 화면. 화면을 내리면 안으로 들어가고, 360° 돌려 보기를 누르면 아일랜드를 돌려 볼 수 있습니다."></canvas>
     <canvas class="snap" id="hallSnap" aria-hidden="true"></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261223e"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261223e" alt="" decoding="async" fetchpriority="high"></picture>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261230a"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261230a" alt="" decoding="async" fetchpriority="high"></picture>
     <div id="tags" aria-hidden="true"></div>
     <div class="cap hero on"><h1>표면이<br>공간을 결정합니다</h1><p>소재 선별부터 가공, 시공까지 은성이 책임집니다.</p></div>
     <div class="cue" id="cue"><button type="button" class="hand light" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 8.9c1.8.8 2.9 1.9 2.9 3.1 0 2.5-4.2 4.6-9.5 4.6S2.5 14.5 2.5 12 6.7 7.4 12 7.400c.9 0 1.7.1 2.5.2"/><path d="M12.3 4.900l2.5 2.7-2.7 2.5"/></svg>360° 돌려 보기</button><a class="peek" id="peek" href="#house" data-house><img src="/link/house/peek.webp" width="132" height="88" alt="" decoding="async"><span><b>세라믹으로 채운 집</b><em>거실부터 로비까지<br>직접 걸어서 둘러보기</em></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
@@ -215,6 +215,19 @@ body:not(.no-gl) .house-head,body:not(.no-gl) .hs-foot,.no-gl .hs-top{display:no
 .hs-top svg{width:19px;height:19px}
 .hs-top a{display:inline-flex;align-items:center;height:44px;margin-right:auto;padding:0 17px;border-radius:22px;background:var(--ink);color:#fff;font-size:14.5px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;text-decoration:none;pointer-events:auto}
 .hs-3d{margin:9px 10px 0;color:var(--mute);font-size:12.5px;line-height:1.4;letter-spacing:-.02em}
+.hs .snap{display:block;opacity:0;pointer-events:none;transition:opacity .6s ease}
+.hs .snap.on{opacity:1;transition:none}
+.go-stick{position:absolute;z-index:3;left:18px;bottom:calc(var(--hpH,190px) + 26px);width:108px;height:108px;border-radius:50%;background:rgba(255,255,255,.26);box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.75),0 4px 22px rgba(30,26,20,.18);touch-action:none;cursor:grab}
+.go-stick i{position:absolute;left:50%;top:50%;width:46px;height:46px;margin:-23px;border-radius:50%;background:rgba(255,255,255,.96);box-shadow:0 3px 12px rgba(30,26,20,.28);transform:translate(var(--jx,0px),var(--jy,0px));transition:transform .18s}
+.go-stick.on i{transition:none}
+.go-stick svg{position:absolute;inset:0;width:100%;height:100%;color:#fff;opacity:.95;pointer-events:none}
+.go-keys{position:absolute;z-index:3;right:28px;bottom:28px;display:none;grid-template-columns:repeat(3,54px);grid-auto-rows:54px;gap:6px}
+.go-keys button{display:grid;place-items:center;padding:0;border:0;border-radius:15px;background:rgba(255,255,255,.93);box-shadow:0 4px 18px rgba(40,36,30,.16);color:var(--ink);cursor:pointer;touch-action:none;user-select:none;-webkit-user-select:none;transition:background .12s,color .12s,transform .12s}
+.go-keys button:first-child{grid-column:2}
+.go-keys button:nth-child(2){grid-column:1}
+.go-keys button.on{background:var(--ink);color:#fff;transform:translateY(1px)}
+.go-keys svg{width:22px;height:22px}
+@media (hover:hover) and (pointer:fine){.go-stick{display:none}.go-keys{display:grid}}
 .hs-wait{position:absolute;left:50%;bottom:44px;display:flex;align-items:center;gap:10px;padding:13px 19px;border-radius:24px;background:rgba(255,255,255,.95);font-size:14.5px;font-weight:600;letter-spacing:-.02em;white-space:nowrap;transform:translateX(-50%);animation:waitin .3s .5s both}
 .hs-wait i{width:15px;height:15px;border:2px solid rgba(23,24,26,.18);border-top-color:var(--ink);border-radius:50%;animation:turn .9s linear infinite}
 .hs.live .hs-wait,.no-gl .hs-wait,.hs.flat .hs-wait{display:none}
@@ -229,8 +242,8 @@ body:not(.no-gl) .house-head,body:not(.no-gl) .hs-foot,.no-gl .hs-top{display:no
 .spot[aria-pressed="true"]::before{background:var(--ink);box-shadow:0 0 0 4px #fff,0 1px 10px rgba(0,0,0,.4)}
 .spot[aria-pressed="true"] span{background:#fff;color:var(--ink)}
 .hp{position:absolute;left:12px;right:12px;bottom:calc(var(--dock) + var(--dockgap) + 10px);z-index:3;padding:8px 8px 13px;border-radius:20px;background:rgba(255,255,255,.96);box-shadow:0 8px 28px rgba(40,36,30,.18)}
-.hp-rooms{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--stone)}
-.hp-rooms button{height:42px;padding:0;border:0;border-radius:11px;background:none;color:var(--ink);font:600 15px/1 var(--sans);letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
+.hp-rooms{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:4px;border-radius:14px;background:var(--stone)}
+.hp-rooms button{height:42px;padding:0;border:0;border-radius:11px;background:none;color:var(--ink);font:600 14.5px/1 var(--sans);letter-spacing:-.03em;white-space:nowrap;cursor:pointer}
 .hp-rooms button[aria-pressed="true"]{background:var(--ink);color:#fff}
 .hp-parts{display:flex;gap:2px;margin:4px 0 0;padding:0 2px}
 .hp-parts button{position:relative;height:42px;padding:0 9px;border:0;background:none;color:var(--mute);font:500 14.5px/1 var(--sans);letter-spacing:-.02em;white-space:nowrap;cursor:pointer}
@@ -273,7 +286,7 @@ body.hs-lock{overflow:hidden}
   .hs-note{font-size:15px}
   .no-gl .hs{aspect-ratio:16/8}
 }
-@media (max-width:374px){.hs-top{gap:6px}.hs-top button{padding:0 12px 0 9px;font-size:14px;gap:5px}.hs-top a{padding:0 13px;font-size:14px}.hp-parts button{padding:0 6px;font-size:14px}.hp-parts button[aria-pressed="true"]::after{left:6px;right:6px}}
+@media (max-width:374px){.hp-rooms button{font-size:13.5px}.go-stick{width:92px;height:92px;left:14px}.hs-top{gap:6px}.hs-top button{padding:0 12px 0 9px;font-size:14px;gap:5px}.hs-top a{padding:0 13px;font-size:14px}.hp-parts button{padding:0 6px;font-size:14px}.hp-parts button[aria-pressed="true"]::after{left:6px;right:6px}}
 @media (max-height:500px) and (orientation:landscape){
   .hs{min-height:0}
   .hs-top{top:68px}
@@ -293,12 +306,14 @@ body.hs-lock{overflow:hidden}
   <div class="wrap house-head"><h2 class="sec">세라믹으로 채운 집</h2><p class="lead">벽과 바닥, 상판, 계단, 욕실까지 세라믹으로 마감한 모습입니다.<span class="do3d"><br>걸어 다니면서 원하는 곳의 색을 바꿔 보세요.</span></p></div>
   <div class="hs" id="hs">
     <canvas class="snap" id="houseSnap" aria-hidden="true"></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/house/poster-wide.webp?v=20261223e"><img class="hs-poster" src="/link/house/poster-tall.webp?v=20261223e" alt="대리석 무늬 세라믹 벽과 벽난로가 있는 층고 높은 거실" decoding="async" loading="lazy"></picture>
-    <div class="hs-pad" id="hsPad" tabindex="0" role="application" aria-label="세라믹으로 마감한 집 안. 좌우 화살표로 돌아보고 위아래 화살표로 앞뒤로 걷습니다."></div>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/house/poster-wide.webp?v=20261230a"><img class="hs-poster" src="/link/house/poster-tall.webp?v=20261230a" alt="대리석 무늬 세라믹 벽과 벽난로가 있는 층고 높은 거실" decoding="async" loading="lazy"></picture>
+    <div class="hs-pad" id="hsPad" tabindex="0" role="application" aria-label="세라믹으로 마감한 집 안. 위아래 화살표로 걷고 좌우 화살표로 돌아봅니다."></div>
     <div class="hs-ui" id="spots"></div>
     <div class="hs-top"><a href="https://pf.kakao.com/_ZVyxmX/chat">카톡 상담</a><button type="button" class="hs-ui" id="hsNight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></svg><span>저녁</span></button><button type="button" id="hsClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>닫기</span></button></div>
     <div class="hs-wait" role="status"><i aria-hidden="true"></i>집 안을 불러오는 중입니다</div>
-    <div class="hs-hint" id="hsHint" aria-hidden="true"><b></b><span>바닥을 누르면 그곳으로 걸어갑니다</span></div>
+    <div class="hs-hint" id="hsHint" aria-hidden="true"><b></b><span></span></div>
+    <div class="hs-ui go-stick" id="goStick" role="group" aria-label="걷기 조이스틱"><svg viewBox="0 0 108 108" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M48 15l6-6 6 6M48 93l6 6 6-6M15 48l-6 6 6 6M93 48l6 6-6 6"/></svg><i></i></div>
+    <div class="hs-ui go-keys" id="goKeys" role="group" aria-label="걷기"><button type="button" data-go="f" aria-label="앞으로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg></button><button type="button" data-go="l" aria-label="왼쪽 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5M4 9h9a7 7 0 0 1 7 7v3"/></svg></button><button type="button" data-go="b" aria-label="뒤로"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6"/></svg></button><button type="button" data-go="r" aria-label="오른쪽 보기"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 14l5-5-5-5M20 9h-9a7 7 0 0 0-7 7v3"/></svg></button></div>
     <div class="hs-ui hp" id="hp" role="group" aria-label="세라믹 하우스 조작">
       <div class="hp-rooms" id="hpRooms"></div>
       <div class="hp-row"><div class="hp-parts" id="hpParts"></div><div class="hp-name" id="hpName" aria-live="polite">카모플라쥬<span>WM105</span></div></div>
@@ -311,73 +326,89 @@ body.hs-lock{overflow:hidden}
 
 <!-- 실제 시공 사진 -->
 <style>
-.work{padding:88px 0 80px;overflow:hidden;background:var(--paper)}
+@font-face{font-family:Marcellus;src:url(/link/hall/font/marcellus.woff2) format('woff2');font-display:swap}
+.work{position:relative;padding:84px 0 72px;overflow:hidden;background:linear-gradient(#fff 0,#fff 58%,#f1efeb 100%)}
+.gal{position:relative;z-index:2;margin:0;pointer-events:none;color:var(--ink);font:400 clamp(88px,26.5vw,320px)/.82 Marcellus,'Cormorant Garamond',serif;letter-spacing:-.035em;text-align:center;white-space:nowrap;user-select:none;-webkit-user-select:none;will-change:transform}
 .wrap{max-width:1440px;margin:0 auto;padding:0 var(--gut)}
-.work-head{display:flex;align-items:flex-end;justify-content:space-between;gap:20px}
 .sec{font-size:clamp(30px,8.2vw,56px);font-weight:600;line-height:1.16;letter-spacing:-.04em}
 .lead{margin-top:12px;font-size:clamp(15px,3.95vw,18px);line-height:1.55;color:var(--mute);text-wrap:pretty}
-.work-nav{display:flex;gap:8px;flex:none}
-.work-nav button{width:48px;height:48px;border:1px solid var(--line);border-radius:50%;background:none;color:var(--ink);cursor:pointer}
-.work-nav svg{width:20px;height:20px;vertical-align:middle}
+.gal-foot{position:relative;z-index:2;display:flex;align-items:center;justify-content:center;gap:26px;margin-top:30px}
+.gal-foot button{display:grid;place-items:center;width:52px;height:52px;padding:0;border:0;border-radius:50%;background:none;color:var(--ink);cursor:pointer}
+.gal-foot svg{width:26px;height:26px}
+.gal-all{padding:8px 2px;color:var(--ink);font:400 25px/1.1 Marcellus,serif;text-decoration:none;background:linear-gradient(currentColor,currentColor) 0 100%/100% 1px no-repeat;transition:background-size .5s cubic-bezier(.2,.7,.2,1)}
+@media (hover:hover){.gal-all:hover{background-size:0 1px;background-position:100% 100%}}
 /* 사진들이 보는 사람을 둥글게 감싸는 벽처럼 선다. 가운데가 가장 멀고 양옆이 앞으로 나온다 */
-.rail{--w:min(74vw,340px);position:relative;height:calc(var(--w)*1.25 + 96px);margin-top:26px;perspective:calc(var(--w)*2.7);perspective-origin:50% 46%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
+.rail{--w:min(70vw,340px);position:relative;z-index:1;height:calc(var(--w)*1.25 + 74px);margin-top:0;perspective:calc(var(--w)*2.7);perspective-origin:50% 46%;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .rail.grab{cursor:grabbing}
 .ring{position:absolute;left:50%;top:26px;width:0;height:calc(var(--w)*1.25);transform-style:preserve-3d}
 .shot{position:absolute;left:calc(var(--w)/-2);top:0;width:var(--w);backface-visibility:hidden;will-change:transform,opacity}
 .pane{position:relative;overflow:hidden;aspect-ratio:4/5;background:var(--stone)}
 .pane img{position:absolute;left:50%;top:0;display:block;height:100%;width:auto;max-width:none;aspect-ratio:4/3;object-fit:cover;transform:translateX(calc(-50% + var(--pan,0) * 1%));pointer-events:none;-webkit-user-drag:none}
 .pane::after{content:"";position:absolute;inset:0;background:linear-gradient(100deg,rgba(255,255,255,0) 38%,rgba(255,255,255,.20) 50%,rgba(255,255,255,0) 62%);transform:translateX(calc(var(--sheen,0) * 1%));pointer-events:none}
-.shot figcaption{margin-top:14px;font-size:15px;font-weight:600}
-.more{display:inline-flex;align-items:center;gap:8px;margin-top:20px;font-size:16px;font-weight:600;text-decoration:none;border-bottom:1.500px solid var(--ink);padding-bottom:4px}
-.more svg{width:16px;height:16px}
-@media (max-width:899px){.work{position:relative}.work-nav{position:absolute;right:var(--gut);bottom:74px;z-index:2}}
-@media (min-width:900px){.work{padding:130px 0 120px}.rail{--w:clamp(360px,26vw + 130px,640px);height:calc(var(--w)*1.25 + 120px);margin-top:34px}}
-@media (min-width:1600px){.rail{margin-top:76px}}
+.pane{-webkit-box-reflect:below 5px linear-gradient(transparent 80%,rgba(0,0,0,.20))}
+@media (min-width:900px){.work{padding:120px 0 96px}.rail{--w:clamp(330px,21vw + 130px,560px);height:calc(var(--w)*1.25 + 104px)}.gal-foot{gap:44px;margin-top:20px}.gal-all{font-size:32px}}
 </style>
 <section class="work">
-  <div class="wrap work-head">
-    <div><h2 class="sec">은성이 시공한 현장</h2><p class="lead">여기부터는 모두 실제 시공 사진입니다. 밀어서 돌려 보세요.</p></div>
-    <div class="work-nav"><button type="button" id="prev" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="next" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button></div>
-  </div>
+  <h2 class="gal" id="gal">Gallery</h2>
   <div class="rail" id="rail" tabindex="0" aria-label="시공 사진. 좌우로 돌려 볼 수 있습니다."><div class="ring" id="ring">
-    <figure class="shot"><div class="pane"><img src="/link/photo/guui.jpg" alt="대리석 무늬 포세린으로 옆면까지 감싼 아일랜드 주방" width="960" height="720" loading="lazy"></div><figcaption>아일랜드 주방</figcaption></figure>
-    <figure class="shot"><div class="pane"><img src="/link/photo/seocho-island.jpg" alt="베이지 톤 포세린으로 상판과 옆면을 감싼 아일랜드 주방" width="960" height="720" loading="lazy"></div><figcaption>아일랜드 주방</figcaption></figure>
-    <figure class="shot"><div class="pane"><img src="/link/photo/uijeongbu-counter.jpg" alt="곡선으로 가공한 매장 카운터 상판" width="960" height="720" loading="lazy"></div><figcaption>매장 카운터</figcaption></figure>
-    <figure class="shot"><div class="pane"><img src="/link/photo/gosan.jpg" alt="싱크볼 자리를 따낸 흰색 대리석 무늬 상판" width="960" height="720" loading="lazy"></div><figcaption>아일랜드 주방</figcaption></figure>
-    <figure class="shot"><div class="pane"><img src="/link/photo/yangpyeong-island.jpg" alt="베이지 상판을 올린 우드 톤 아일랜드 주방" width="960" height="720" loading="lazy"></div><figcaption>아일랜드 주방</figcaption></figure>
-    <figure class="shot"><div class="pane"><img src="/link/photo/gongneung.jpg" alt="상판과 벽을 같은 소재로 맞춘 일자 주방" width="960" height="720" loading="lazy"></div><figcaption>일자 주방</figcaption></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/guui.jpg" alt="대리석 무늬 포세린으로 옆면까지 감싼 아일랜드 주방" width="960" height="720" loading="lazy"></div></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/seocho-island.jpg" alt="베이지 톤 포세린으로 상판과 옆면을 감싼 아일랜드 주방" width="960" height="720" loading="lazy"></div></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/uijeongbu-counter.jpg" alt="곡선으로 가공한 매장 카운터 상판" width="960" height="720" loading="lazy"></div></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/gosan.jpg" alt="싱크볼 자리를 따낸 흰색 대리석 무늬 상판" width="960" height="720" loading="lazy"></div></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/yangpyeong-island.jpg" alt="베이지 상판을 올린 우드 톤 아일랜드 주방" width="960" height="720" loading="lazy"></div></figure>
+    <figure class="shot"><div class="pane"><img src="/link/photo/gongneung.jpg" alt="상판과 벽을 같은 소재로 맞춘 일자 주방" width="960" height="720" loading="lazy"></div></figure>
   </div></div>
-  <div class="wrap"><a class="more" href="https://esstone.co.kr/portfolio.html">갤러리 전체 보기<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
+  <div class="gal-foot"><button type="button" id="prev" aria-label="이전 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H4M10 6l-6 6 6 6"/></svg></button><a class="gal-all" href="https://esstone.co.kr/portfolio.html" aria-label="갤러리 전체 보기">View all</a><button type="button" id="next" aria-label="다음 사진"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button></div>
 </section>
 
 <!-- 채널 목록 -->
 <style>
-.contact{padding:80px 0 calc(var(--dock) + var(--dockgap) + 56px);background:var(--stone)}
-.lk-list{list-style:none;margin:30px 0 0;padding:0}
-.lk-list li{border-top:1px solid #cfccc6}
-.lk-list li:last-child{border-bottom:1px solid #cfccc6}
-.lk-row{display:flex;align-items:center;justify-content:space-between;gap:18px;padding:22px 0;text-decoration:none}
-.lk-name{display:block;font-size:clamp(21px,5.700vw,30px);font-weight:600;line-height:1.2;letter-spacing:-.03em}
-.lk-sub{display:block;margin-top:6px;font-size:14.500px;line-height:1.45;color:var(--mute);font-variant-numeric:tabular-nums}
-.lk-row svg{flex:none;width:22px;height:22px;transition:transform .2s}
-@media (hover:hover){.lk-row:hover svg{transform:translateX(5px)}}
-.foot{margin-top:40px;font-size:13px;color:var(--mute)}
-@media (min-width:900px){.contact{padding:130px 0 150px}.contact .wrap{display:grid;grid-template-columns:5fr 7fr;column-gap:60px}.lk-list{margin:0}.lk-row{padding:26px 0}}
+/* 원장 한 장에 새긴 연락처. 글자는 실제 링크이고, 새긴 모양과 빛은 slab.js 가 그 자리에 그린다 */
+.contact{--c:#1b1a18;position:relative;display:flex;min-height:100vh;min-height:100svh;overflow:hidden;background:#efede8 url(/link/hall/s/WM101.webp) 30% 30%/cover;color:var(--c);transition:color .6s .2s}
+.contact.dark{--c:#efeae1}
+.contact canvas{position:absolute;inset:0;width:100%;height:100%;opacity:0;transition:opacity .7s}
+.contact.on canvas{opacity:1}
+.contact.on [data-carve]{color:transparent}
+.ct{position:relative;display:flex;flex-direction:column;width:100%;box-sizing:border-box;padding:92px var(--gut) 40px;font-family:Marcellus,'Cormorant Garamond',serif}
+.ct a{color:inherit;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.ct-t{margin:0;font:400 clamp(27px,7.6vw,34px)/1.1 Marcellus,serif;letter-spacing:-.005em}
+.ct-num{display:flex;flex-direction:column;align-self:flex-start;margin:16px 0 0 -.05em;font-size:min(35.5vw,190px);line-height:.93;letter-spacing:-.03em}
+.ct-off{display:flex;align-items:baseline;align-self:flex-start;gap:.55em;margin-top:26px;font-size:clamp(23px,6.5vw,30px);line-height:1.2}
+.ct-list{display:grid;gap:4px;margin:44px 0 0;padding:0;list-style:none}
+.ct-list a{display:inline-block;padding:9px 0;font-size:clamp(27px,7.6vw,34px);line-height:1.12}
+.ct-list a::after,.ct-off::after{content:"";display:block;height:1px;margin-top:3px;background:var(--c);transform:scaleX(0);transform-origin:0 50%;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.ct-off{position:relative}.ct-off::after{position:absolute;left:0;right:0;bottom:-4px}
+@media (hover:hover){.ct-list a:hover::after,.ct-off:hover::after{transform:none}}
+.ct a:focus-visible{outline:2px solid var(--c);outline-offset:6px}
+.ct .chips{margin:46px 0 0;gap:13px}
+.contact .chips button[aria-pressed="true"]{outline-color:var(--c)}
+.at-end:not(.at-dark) .top.solid{background:none}
+.at-end .dock{opacity:0;visibility:hidden;transform:translateY(12px)}
+.dock{transition:opacity .35s,transform .35s,visibility .35s}
+@media (min-width:900px){
+  .ct{padding:128px 5vw 56px}
+  .ct-t{font-size:clamp(34px,3.1vw,60px)}
+  .ct-num{flex-direction:row;gap:.25em;margin:clamp(18px,4.2vh,60px) 0 0 -.045em;font-size:min(13.55vw,42vh);line-height:.95}
+  .ct-off{margin-top:clamp(16px,3vh,40px);font-size:clamp(28px,3.1vw,60px)}
+  .ct-list{display:flex;flex-wrap:wrap;gap:0 3.6vw;margin:auto 0 0;padding-top:60px}
+  .ct-list a{padding:10px 0;font-size:clamp(25px,2.15vw,42px)}
+  .ct .chips{position:absolute;right:5vw;top:128px;margin:0}
+}
 </style>
-<section class="contact">
-  <div class="wrap">
-    <div><h2 class="sec">은성 채널</h2></div>
-    <div>
-    <ul class="lk-list">
-      <li><a class="lk-row" href="https://esstone.co.kr/"><span><span class="lk-name">홈페이지</span><span class="lk-sub">esstone.co.kr</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-      <li><a class="lk-row" href="https://blog.naver.com/esstones"><span><span class="lk-name">네이버 블로그</span><span class="lk-sub">blog.naver.com/esstones</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-      <li><a class="lk-row" href="https://pf.kakao.com/_ZVyxmX/chat"><span><span class="lk-name">카카오톡 상담</span><span class="lk-sub">채널 1:1 채팅</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-      <li><a class="lk-row" href="tel:0315447272"><span><span class="lk-name">전화</span><span class="lk-sub">031-544-7272</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-      <li><a class="lk-row" href="https://map.naver.com/p/search/%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%AC%EC%B2%9C%EC%8B%9C%20%EA%B0%80%EC%82%B0%EB%A9%B4%20%EC%A0%95%EA%B8%88%EB%A1%9C%20356-39"><span><span class="lk-name">오시는 길</span><span class="lk-sub">경기도 포천시 가산면 정금로 356-39</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
-      <li><a class="lk-row" href="#house" data-house><span><span class="lk-name">세라믹으로 채운 집</span><span class="lk-sub">3D 공간을 걸으며 색 바꿔 보기</span></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></li>
+<section class="contact" id="contact">
+  <canvas id="slab" aria-hidden="true"></canvas>
+  <div class="ct">
+    <h2 class="ct-t"><span data-carve>Call our CEO</span></h2>
+    <a class="ct-num" href="tel:01054302580" aria-label="대표 직통 전화 010-5430-2580"><span data-carve>010</span><span data-carve>5430</span><span data-carve>2580</span></a>
+    <a class="ct-off" href="tel:0315447272" aria-label="회사 전화 031-544-7272"><span data-carve>Office</span><span data-carve>031 544 7272</span></a>
+    <ul class="ct-list">
+      <li><a href="https://pf.kakao.com/_ZVyxmX/chat" aria-label="카카오톡 상담"><span data-carve>KakaoTalk</span></a></li>
+      <li><a href="https://esstone.co.kr/" aria-label="홈페이지"><span data-carve>Website</span></a></li>
+      <li><a href="https://blog.naver.com/esstones" aria-label="네이버 블로그"><span data-carve>Blog</span></a></li>
+      <li><a href="https://map.naver.com/p/search/%EA%B2%BD%EA%B8%B0%EB%8F%84%20%ED%8F%AC%EC%B2%9C%EC%8B%9C%20%EA%B0%80%EC%82%B0%EB%A9%B4%20%EC%A0%95%EA%B8%88%EB%A1%9C%20356-39" aria-label="오시는 길"><span data-carve>Location</span></a></li>
+      <li><a href="#house" data-house aria-label="세라믹으로 채운 집, 3D로 둘러보기"><span data-carve>Showhouse</span></a></li>
     </ul>
-    <p class="foot">(주)은성</p>
-    </div>
+    <div class="chips" id="ctChips" role="group" aria-label="새길 원장 고르기"></div>
   </div>
 </section>
 
@@ -413,7 +444,7 @@ body.hs-lock{overflow:hidden}
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h9l4 4v13a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M9 10h6M9 14h6M9 18h3"/></svg>블로그</a>
   <a class="dock-item main" href="https://pf.kakao.com/_ZVyxmX/chat">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4c4.7 0 8.5 3.1 8.5 7s-3.8 7-8.5 7c-.9 0-1.8-.1-2.6-.3L5.5 20l.8-3.6C4.6 15.1 3.5 13.2 3.5 11c0-3.9 3.8-7 8.5-7z"/></svg>카카오톡</a>
-  <a class="dock-item" href="tel:0315447272" aria-label="전화 031-544-7272">
+  <a class="dock-item" href="tel:01054302580" aria-label="대표 직통 전화 010-5430-2580">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.12 4.18 2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.130.960.36 1.900.7 2.81a2 2 0 0 1-.450 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.450c.910.34 1.850.57 2.810.7A2 2 0 0 1 22 16.92z"/></svg>전화</a>
 </nav>
 <div class="veil" id="veil" aria-hidden="true"></div>
@@ -512,7 +543,7 @@ function setupHand() {
   addEventListener('keydown', (e) => {
     if (!isOpen()) return; const k = e.key, s = 46;
     if (k === 'Escape') { e.preventDefault(); closeHand(); return; }
-    const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s] }[k]; if (d) { e.preventDefault(); hint(false); hall.drag(d[0], d[1]); hall.release(); return; }
+    const d = { ArrowLeft: [-s, 0], ArrowRight: [s, 0], ArrowUp: [0, -s], ArrowDown: [0, s], KeyA: [-s, 0], KeyD: [s, 0], KeyW: [0, -s], KeyS: [0, s] }[k.length > 1 ? k : e.ctrlKey || e.metaKey ? '' : e.code]; if (d) { e.preventDefault(); hint(false); hall.drag(d[0], d[1]); hall.release(); return; }
     if (k === '+' || k === '=') hall.zoom(.85); else if (k === '-') hall.zoom(1.18); else if (k === 'PageDown' || k === 'PageUp' || k === 'Home' || k === 'End' || (k === ' ' && e.target.tagName !== 'BUTTON')) e.preventDefault();
     if (k === 'Tab') { const f = [...ex.querySelectorAll('button,a'), exClose], i = f.indexOf(document.activeElement), n = (i + (e.shiftKey ? -1 : 1) + f.length) % f.length; e.preventDefault(); f[n].focus({ preventScroll: true }); }
   });
@@ -523,10 +554,10 @@ function setupHand() {
 // ───────── 세라믹 하우스
 // 3D 화면(canvas)은 하나다. 더 많이 보이는 구간이 가져가고, 넘겨준 구간에는 마지막 모습을 한 장 남겨 둔다.
 const hs = document.getElementById('hs'), hsPad = document.getElementById('hsPad'), hsHint = document.getElementById('hsHint'), hp = document.getElementById('hp'), hpRooms = document.getElementById('hpRooms'), hpParts = document.getElementById('hpParts'), hpName = document.getElementById('hpName'), hpChips = document.getElementById('hpChips'), spotBox = document.getElementById('spots'), hsNight = document.getElementById('hsNight'), hsFull = document.getElementById('hsFull'), hallSnap = document.getElementById('hallSnap'), houseSnap = document.getElementById('houseSnap');
-const ROOM_KEYS = 'LKBWH'; let house = null, houseP = null, owner = 'hall', part = 'art', roomNow = 'L', houseUsed = false, houseHintT = 0; const worn = {}, spotEl = {}, spotW = {}; NAMES.OAK = '우드';
+const ROOM_KEYS = 'LKBWHT'; let house = null, houseP = null, owner = 'hall', part = 'art', roomNow = 'L', houseUsed = false, houseHintT = 0; const worn = {}, spotEl = {}, spotW = {}; NAMES.OAK = '우드';
 const seenPx = (el) => { const r = el.getBoundingClientRect(); return Math.max(0, Math.min(r.bottom, innerHeight) - Math.max(r.top, 0)); };
 function keep(cv, paint) { const k = Math.min(1.5, devicePixelRatio || 1); cv.width = canvas.clientWidth * k; cv.height = canvas.clientHeight * k; paint(); cv.getContext('2d').drawImage(canvas, 0, 0, cv.width, cv.height); cv.classList.add('on'); }
-function housePad() { const r = hp.getBoundingClientRect(), b = hs.getBoundingClientRect(); return innerWidth >= 900 ? 40 : Math.max(0, b.bottom - r.top) * .82; }
+function housePad() { hs.style.setProperty('--hpH', hp.offsetHeight + 'px'); const r = hp.getBoundingClientRect(), b = hs.getBoundingClientRect(); return innerWidth >= 900 ? 40 : Math.max(0, b.bottom - r.top) * .82; }
 function share() {
   if (!hall) return; const open = isInside(); if (open) loadHouse();
   const a = seenPx(stage), b = open ? seenPx(hs) : 0, want = house && open ? 'house' : 'hall';
@@ -536,7 +567,7 @@ function share() {
   }
   hall.setVisible(owner === 'hall' && a > 0 && !open); if (house) house.setActive(owner === 'house' && b > 0); if (owner === 'house' && b > innerHeight * .6 && !houseUsed) houseHint(true);
 }
-function houseHint(on) { clearTimeout(houseHintT); if (on) { houseUsed = true; hs.classList.add('hinting'); hsHint.classList.add('on'); houseHintT = setTimeout(() => houseHint(false), 4600); } else { hs.classList.remove('hinting'); hsHint.classList.remove('on'); } }
+function houseHint(on) { clearTimeout(houseHintT); if (on) { houseUsed = true; hs.classList.add('hinting'); hsHint.classList.add('on'); houseHintT = setTimeout(() => houseHint(false), 6500); } else { hs.classList.remove('hinting'); hsHint.classList.remove('on'); } }
 // ───────── 집은 스크롤 밖에 있다. 첫 화면 카드 · 맨 아래 목록 · /link#house 주소로 열고, 닫기 · 뒤로 가기 · Esc 로 보던 자리에 돌아온다
 const houseBox = document.getElementById('house'), veil = document.getElementById('veil'), hsClose = document.getElementById('hsClose'), hsImg = hs.querySelector('.hs-poster');
 let housePushed = false, houseFrom = null; function isInside() { return houseBox.classList.contains('open'); }
@@ -544,7 +575,7 @@ const warm = () => { if (hall) loadHouse(); hsImg.loading = 'eager'; };
 function showHouse(on) {
   if (isInside() === on) return; houseBox.classList.toggle('open', on); hs.classList.toggle('full', on); root.classList.toggle('hs-lock', on);
   for (const el of root.children) if (el !== houseBox && el !== veil) el.inert = on;                             // 뒤에 깔린 페이지는 눌리지 않게
-  if (on) hsImg.loading = 'eager'; else houseHint(false); share(); if (on && owner === 'house') { house.touch(); house.resize(hs.clientWidth, hs.clientHeight, housePad()); }
+  if (on) hsImg.loading = 'eager'; else { houseHint(false); letGo(); } share(); if (on && owner === 'house') { house.touch(); house.resize(hs.clientWidth, hs.clientHeight, housePad()); }
   if (!on) { housePushed = false; readScroll(); if (houseFrom) houseFrom.focus({ preventScroll: true }); houseFrom = null; }
 }
 function flatPage() { return document.body.classList.contains('no-gl'); }
@@ -565,7 +596,7 @@ function setupDoor() {
   if (location.hash === '#house' && !flatPage()) showHouse(true);
 }
 function loadHouse() {
-  if (houseP) return; houseP = import('/link/house/house.js?v=20261223e').then((m) => m.createHouse({ renderer: hall.renderer, reduceMotion })).then((h) => {
+  if (houseP) return; houseP = import('/link/house/house.js?v=20261230a').then((m) => m.createHouse({ renderer: hall.renderer, reduceMotion })).then((h) => {
     house = window.__house = h; for (const k in h.PARTS) worn[h.PARTS[k].same || k] = h.PARTS[h.PARTS[k].same || k].c; if (owner === 'hall') hall.resize();
     for (const k in h.PARTS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.innerHTML = '<span>' + h.PARTS[k].n + '</span>'; b.style.opacity = 0; b.addEventListener('click', () => setPart(k, true)); spotBox.appendChild(b); spotEl[k] = b; }
     for (const r of ROOM_KEYS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.r = r; b.textContent = h.ROOMS[r].n; b.addEventListener('click', () => { houseHint(false); setRoom(r); h.go(r); }); hpRooms.appendChild(b); }
@@ -581,10 +612,23 @@ function wear(code) { const id = house.PARTS[part].same || part; if (worn[id] ==
 function placeSpots() {
   if (pendingRoom && !(house.C.walk && house.C.walk.end)) { if (pendingRoom !== roomNow && house.C.room === pendingRoom) setRoom(pendingRoom); pendingRoom = null; }
   const H = hs.clientHeight, wide = innerWidth >= 900, floor = wide ? H - 20 : hp.offsetTop - 14, on = house.spots(), live = {}; on.forEach((s) => { live[s.k] = s; });
-  for (const k in spotEl) { const s = live[k], el = spotEl[k], left = wide && s && s.x < hp.offsetLeft + hp.offsetWidth + 12 && s.y > hp.offsetTop - 26, ok = s && s.ok && s.y > (hs.classList.contains('full') ? 70 : wide ? 150 : 132) && s.y < floor && !left && s.d > .8; el.style.opacity = ok ? 1 : 0; el.style.pointerEvents = ok ? 'auto' : 'none'; el.tabIndex = ok ? 0 : -1; if (s && s.ok) { const w = spotW[k] || (spotW[k] = el.offsetWidth), flip = s.x + w - 16 > hs.clientWidth; el.classList.toggle('flip', flip); el.style.transform = 'translate3d(' + (flip ? s.x + 22 - w : s.x - 22).toFixed(1) + 'px,' + (s.y - 22).toFixed(1) + 'px,0)'; } }
+  for (const k in spotEl) { const s = live[k], el = spotEl[k], left = wide && s && s.x < hp.offsetLeft + hp.offsetWidth + 12 && s.y > hp.offsetTop - 26 || !wide && s && s.x < goStick.offsetLeft + goStick.offsetWidth + 26 && s.y > goStick.offsetTop - 24, ok = s && s.ok && s.y > (hs.classList.contains('full') ? 70 : wide ? 150 : 132) && s.y < floor && !left && s.d > .8; el.style.opacity = ok ? 1 : 0; el.style.pointerEvents = ok ? 'auto' : 'none'; el.tabIndex = ok ? 0 : -1; if (s && s.ok) { const w = spotW[k] || (spotW[k] = el.offsetWidth), flip = s.x + w - 16 > hs.clientWidth; el.classList.toggle('flip', flip); el.style.transform = 'translate3d(' + (flip ? s.x + 22 - w : s.x - 22).toFixed(1) + 'px,' + (s.y - 22).toFixed(1) + 'px,0)'; } }
+}
+// ───────── 걷기: 키보드(글쇠 자리로 읽어 한글 상태에서도 된다) · 화면 단추 · 폰 조이스틱
+const goKeys = document.getElementById('goKeys'), goStick = document.getElementById('goStick'), held = new Set(), GO = { KeyW: 'f', ArrowUp: 'f', KeyS: 'b', ArrowDown: 'b', KeyA: 'sl', KeyD: 'sr', ArrowLeft: 'l', KeyQ: 'l', ArrowRight: 'r', KeyE: 'r', ShiftLeft: 'run', ShiftRight: 'run' }; let stick = null;
+function drive() { const h = (k) => (held.has(k) ? 1 : 0), f = h('f') - h('b') + (stick ? stick[1] : 0), q = h('sr') - h('sl') + (stick ? stick[0] : 0); house.move(clamp(f, -1, 1), clamp(q, -1, 1), h('r') - h('l'), h('run')); for (const b of goKeys.children) b.classList.toggle('on', held.has(b.dataset.go)); }
+function letGo() { held.clear(); stick = null; if (house) drive(); goStick.classList.remove('on'); goStick.style.setProperty('--jx', '0px'); goStick.style.setProperty('--jy', '0px'); }
+function setupWalk() {
+  addEventListener('keydown', (e) => { const k = GO[e.code]; if (!k || !isInside() || e.ctrlKey || e.metaKey || e.altKey) return; if (k !== 'run') { e.preventDefault(); houseHint(false); } if (!held.has(k)) { held.add(k); drive(); } });
+  addEventListener('keyup', (e) => { const k = GO[e.code]; if (k && held.delete(k)) drive(); }); addEventListener('blur', letGo); document.addEventListener('visibilitychange', letGo);
+  for (const b of goKeys.children) { const k = b.dataset.go; b.addEventListener('pointerdown', (e) => { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (err) { /* 이미 끝난 터치 */ } houseHint(false); held.add(k); drive(); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) b.addEventListener(t, () => { if (held.delete(k)) drive(); }); }
+  const R = 40, aim = (e) => { const r = goStick.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2, d = Math.hypot(x, y), m = Math.min(1, R / Math.max(d, 1)); goStick.style.setProperty('--jx', (x * m).toFixed(1) + 'px'); goStick.style.setProperty('--jy', (y * m).toFixed(1) + 'px'); const n = Math.min(1, d / R), k = n < .14 ? 0 : (n - .14) / .86; stick = d ? [x / d * k, -y / d * k] : [0, 0]; drive(); }; let id = null;
+  goStick.addEventListener('pointerdown', (e) => { id = e.pointerId; try { goStick.setPointerCapture(id); } catch (err) { /* 이미 끝난 터치 */ } goStick.classList.add('on'); houseHint(false); aim(e); });
+  goStick.addEventListener('pointermove', (e) => { if (e.pointerId === id) aim(e); }); for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) goStick.addEventListener(t, (e) => { if (e.pointerId === id) { id = null; letGo(); } });
+  house.onCut = (set) => { keep(houseSnap, () => house.paint()); set(); house.paint(); requestAnimationFrame(() => requestAnimationFrame(() => houseSnap.classList.remove('on'))); };      // 멀리 갈 때는 화면을 겹쳐 넘긴다
 }
 function setupHouse() {
-  hsHint.firstChild.textContent = coarse ? '밀어서 360도 둘러보세요' : '끌어서 360도 둘러보세요';
+  hsHint.firstChild.textContent = coarse ? '왼쪽 원을 밀면 걷습니다' : '방향키나 W A S D 로 걷습니다'; hsHint.lastChild.textContent = coarse ? '화면을 밀면 사방을 둘러봅니다' : '마우스로 끌면 사방을 둘러봅니다'; setupWalk();
   hsNight.addEventListener('click', () => { const n = !house.night; house.setNight(n); hsNight.setAttribute('aria-pressed', String(n)); hsNight.lastElementChild.textContent = n ? '낮' : '저녁'; hsNight.firstElementChild.innerHTML = n ? '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.600l1.4 1.400M17 17l1.4 1.400M18.4 5.600L17 7M7 17l-1.4 1.4"/>' : '<path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/>'; });
   const pts = new Map(); let pinch = 0, moved = 0, t0 = 0, vx = 0, tl = 0; const gap = () => { const [a, b] = [...pts.values()]; return Math.hypot(a.x - b.x, a.y - b.y); }, at = (e) => { const r = hs.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   hsPad.addEventListener('pointerdown', (e) => { if (e.button > 0) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY }); try { hsPad.setPointerCapture(e.pointerId); } catch (err) { /* 이미 끝난 터치 */ } if (pts.size === 1) { moved = 0; t0 = tl = performance.now(); vx = 0; } else { pinch = gap(); moved = 99; } hsPad.classList.add('grab'); house.hover(null); });
@@ -592,14 +636,13 @@ function setupHouse() {
     if (pts.size >= 2) { const g = gap(); if (pinch > 10) house.zoom(g / pinch); pinch = g; return; } const now = performance.now(), dt = Math.max(8, now - tl) / 1000; tl = now; vx = vx * .6 + dx / dt * .4; if (moved > 4) { houseHint(false); house.drag(dx, e.pointerType === 'mouse' || hs.classList.contains('full') ? dy : 0); } });
   const up = (e) => { if (!pts.delete(e.pointerId)) return; if (pts.size) { pinch = 0; vx = 0; return; } hsPad.classList.remove('grab'); const now = performance.now(); if (now - tl > 90) vx = 0; house.release(vx); if (e.type === 'pointerup' && moved < 9 && now - t0 < 450) { houseHint(false); const h = house.tap(...at(e)); if (h && h.part) { setPart(h.part); house.pulse(h.part); } } };
   hsPad.addEventListener('pointerup', up); hsPad.addEventListener('pointercancel', up); hsPad.addEventListener('pointerleave', () => { if (!pts.size) house.hover(null); });
-  hsPad.addEventListener('wheel', (e) => { if (!e.ctrlKey && !hs.classList.contains('full')) return; e.preventDefault(); house.zoom(Math.exp(-clamp(e.deltaY, -240, 240) * (e.ctrlKey ? .008 : .0014))); }, { passive: false });
-  hsPad.addEventListener('keydown', (e) => { const k = { ArrowLeft: () => house.turn(-24), ArrowRight: () => house.turn(24), ArrowUp: () => house.forward(1.6), ArrowDown: () => house.forward(-1.6) }[e.key]; if (k) { e.preventDefault(); houseHint(false); k(); } });
+  hsPad.addEventListener('wheel', (e) => { if (!e.ctrlKey && !hs.classList.contains('full')) return; e.preventDefault(); if (e.ctrlKey) house.zoom(Math.exp(-clamp(e.deltaY, -240, 240) * .008)); else { houseHint(false); house.push(-clamp(e.deltaY, -160, 160) * .0105); } }, { passive: false });
 }
 
 setupDoor();
 function noGL() { const at = isInside(); showHouse(false); document.body.classList.add('no-gl'); if (at) houseBox.scrollIntoView(); caps.forEach((el) => el.removeAttribute('style')); topBar.classList.toggle('solid', scrollY > 300); }
 try {
-  const { createHall } = await import('/link/hall/hall.js?v=20261223e');
+  const { createHall } = await import('/link/hall/hall.js?v=20261230a');
   hall = await createHall({ canvas, reduceMotion });
   hall.onFrame = (t) => { showCaps(t); placeTags(t); };
   hall.jump(goal); hall.start(); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('live')));
@@ -610,10 +653,22 @@ try {
   setupHand();
 } catch (err) { console.warn('3D', err); noGL(); }
 
+// 연락처를 새긴 원장: 가까이 왔을 때 준비하고, 보일 때만 그린다. 빛은 마우스 · 손가락 · 기울기 · 초점을 따라간다
+{
+  const box = document.getElementById('contact'), cv = document.getElementById('slab'), chips2 = document.getElementById('ctChips'), DARK = (c) => c === 'CM104'; let S = null, raf = 0, last = 0, seen = false, touched = 0, wP = null, code = 'WM101';
+  for (const c of ['WM101', 'WM105', 'CM104', 'ST107', 'ST112', 'CC102', 'ST104']) { const b = document.createElement('button'); b.type = 'button'; b.dataset.code = c; b.style.backgroundImage = 'url(/link/hall/s/' + c + '.webp)'; b.setAttribute('aria-label', NAMES[c] + ' ' + c); b.setAttribute('aria-pressed', String(c === code)); b.addEventListener('click', async (e) => { if (c === code) return; code = c; for (const o of chips2.children) o.setAttribute('aria-pressed', String(o === b)); if (!S) { box.style.backgroundImage = b.style.backgroundImage; box.classList.toggle('dark', DARK(c)); return; } const d = await S.wear(c); if (code === c) { box.classList.toggle('dark', !!d); document.body.classList.toggle('at-dark', !!d); } run(); }); chips2.appendChild(b); }
+  const frame = (now) => { raf = 0; const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; if (!reduceMotion && now - touched > 2600) { const t = now / 1000; S.L.gx = .46 + .38 * Math.sin(t * .31); S.L.gy = .40 + .26 * Math.sin(t * .23 + 1.); } S.step(dt); S.paint(); if (seen) raf = requestAnimationFrame(frame); };
+  const run = () => { if (S && seen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }, at = (x, y) => { const r = box.getBoundingClientRect(); touched = performance.now(); if (S) { S.L.gx = (x - r.left) / r.width; S.L.gy = (y - r.top) / r.height; } };
+  const ready = () => { if (wP) return; wP = Promise.all([import('/link/hall/slab.js?v=20261230a'), document.fonts.load('60px Marcellus')]).then(([m]) => m.slab({ box, canvas: cv, start: code, dark: DARK })).then((s) => { if (!s) return; S = s; S.carve(); S.paint(); box.classList.add('on'); let W = box.clientWidth, H = box.clientHeight, t = 0; new ResizeObserver(() => { if (Math.abs(box.clientWidth - W) < 2 && Math.abs(box.clientHeight - H) < 2) return; W = box.clientWidth; H = box.clientHeight; clearTimeout(t); t = setTimeout(() => { S.carve(); S.paint(); }, 120); }).observe(box); cv.addEventListener('webglcontextlost', () => { box.classList.remove('on'); seen = false; S = null; }); run(); }).catch((err) => console.warn('slab', err)); };
+  new IntersectionObserver((e) => { if (e[0].isIntersecting) ready(); }, { rootMargin: '120% 0px' }).observe(box); new IntersectionObserver((e) => { seen = e[0].isIntersecting; run(); }).observe(box); new IntersectionObserver((e) => document.body.classList.toggle('at-end', e[0].intersectionRatio > .34), { threshold: [.3, .34, .4] }).observe(box);
+  box.addEventListener('pointermove', (e) => at(e.clientX, e.clientY), { passive: true }); box.addEventListener('pointerdown', (e) => at(e.clientX, e.clientY), { passive: true }); box.addEventListener('focusin', (e) => { if (!e.target.matches(':focus-visible')) return; const r = e.target.getBoundingClientRect(); at(r.left + r.width / 2, r.top + r.height / 2); });
+  addEventListener('deviceorientation', (e) => { if (!S || !seen || e.gamma === null || performance.now() - touched < 1500 && touched && !S.tilt) return; S.tilt = 1; touched = performance.now(); S.L.gx = clamp(.5 + e.gamma / 60, .05, .95); S.L.gy = clamp(.38 + (e.beta - 45) / 90, .05, .95); });
+}
+
 // 시공 사진: 둥근 벽에 걸린 것처럼 둘러서고, 밀면 벽이 돌아간다. 사진은 창틀보다 넓어서 안에서도 조금씩 밀린다
 {
   const rail = document.getElementById('rail'), ring = document.getElementById('ring'), shots = [...ring.children], imgs = shots.map((x) => x.querySelector('img')), N = shots.length, STEP = 23; let pos = 0, to = 0, vel = 0, drag = null, seen = false, rest = 0, tilt = 0, tiltG = 0, last = 0, raf = 0;
-  const lay = () => { const w = shots[0].offsetWidth, R = w * 1.05 / (2 * Math.tan(STEP * Math.PI / 360)); ring.style.transform = 'rotateX(' + tilt.toFixed(2) + 'deg)'; shots.forEach((el, i) => { const d = ((i - pos) % N + N * 1.5) % N - N / 2, a = d * STEP, on = clamp((N / 2 - Math.abs(d)) * 2.2, 0, 1); el.style.transform = 'translateZ(' + R.toFixed(1) + 'px) rotateY(' + (-a).toFixed(2) + 'deg) translateZ(' + (-R).toFixed(1) + 'px)'; el.style.opacity = on.toFixed(2); el.style.visibility = on > .01 ? 'visible' : 'hidden'; imgs[i].style.setProperty('--pan', clamp(d * -11, -16, 16).toFixed(2)); el.firstElementChild.style.setProperty('--sheen', clamp(d * 120, -200, 200).toFixed(1)); }); };
+  const word = document.getElementById('gal'); const lay = () => { word.style.transform = 'translate3d(' + clamp((to - pos) * 34, -60, 60).toFixed(1) + 'px,0,0)'; const w = shots[0].offsetWidth, R = w * 1.05 / (2 * Math.tan(STEP * Math.PI / 360)); ring.style.transform = 'rotateX(' + tilt.toFixed(2) + 'deg)'; shots.forEach((el, i) => { const d = ((i - pos) % N + N * 1.5) % N - N / 2, a = d * STEP, on = clamp((N / 2 - Math.abs(d)) * 2.2, 0, 1); el.style.transform = 'translateZ(' + R.toFixed(1) + 'px) rotateY(' + (-a).toFixed(2) + 'deg) translateZ(' + (-R).toFixed(1) + 'px)'; el.style.opacity = on.toFixed(2); el.style.visibility = on > .01 ? 'visible' : 'hidden'; imgs[i].style.setProperty('--pan', clamp(d * -11, -16, 16).toFixed(2)); el.firstElementChild.style.setProperty('--sheen', clamp(d * 120, -200, 200).toFixed(1)); }); };
   const loop = (now) => { raf = 0; const dt = Math.min(.05, last ? (now - last) / 1000 : .016); last = now; if (drag) { /* 손가락이 정한다 */ } else if (Math.abs(vel) > .02) { to += vel * dt; vel *= Math.exp(-dt * 3); if (Math.abs(vel) <= .25) { vel = 0; to = Math.round(to); } } else if (!reduceMotion && (rest += dt) > 2.6) { to = Math.round(to) + 1; rest = -1.4; } pos += (to - pos) * (1 - Math.exp(-dt * (drag ? 20 : 3.2))); tilt += (tiltG - tilt) * (1 - Math.exp(-dt * 4)); lay(); if (seen) raf = requestAnimationFrame(loop); };
   const run = () => { if (seen && !raf) { last = 0; raf = requestAnimationFrame(loop); } }, nudge = (d) => { vel = 0; rest = -6; to = Math.round(to) + d; };
   new IntersectionObserver((e) => { seen = e[0].isIntersecting; run(); }, { rootMargin: '10%' }).observe(rail); addEventListener('resize', lay); lay();

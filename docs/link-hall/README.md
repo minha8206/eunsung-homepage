@@ -8,7 +8,7 @@
 ```
 pip install bpy numpy scipy pillow     # bpy = 블렌더(5.3 에서 확인). GPU 없이 CPU 로 돈다
 mkdir -p bake out
-python tree.py                          # 올리브나무 → tree.npz
+python tree.py                          # 빛 계산에만 쓰는 나무(그림자 자리) → tree.npz. 화면의 나무는 house/garden_slim.py 가 내보내는 스캔 나무다
 python build.py pbt                     # 미리보기 렌더(out/) — p 폰 첫 화면, b 아일랜드 뒤쪽, t 위에서
 python bake.py 2048 64                  # 빛 계산: 하늘빛 + 햇빛 반사(코어 2개에서 약 50분). 시험은 1024 48
 python denoise.py                       # 알갱이 지우기

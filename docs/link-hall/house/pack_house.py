@@ -11,7 +11,7 @@ def write(path,meta,bufs):
     open(path,'wb').write(z); print(path,len(raw)//1024,'→',len(z)//1024,'KB')
 s=np.load(D+'/static.npz'); P=s['p'].astype(np.float64); N0=s['n'].copy(); U0=s['u0'].copy(); U1=s['u1'].astype(np.float64).copy(); I=s['idx'].astype(np.int64); G=json.loads(str(s['groups'])); nv=len(P); print('verts',nv,'tris',len(I)//3)
 for g,a_,c_ in G:     # 잔디를 언덕 끝까지 넓힌다(창가에서 빈틈이 보이지 않게)
-    if g=='X:lawn': v=np.unique(I[a_:a_+c_]); P[v,0]=np.where(P[v,0]<-26.9,-32.6,np.where(P[v,0]>30.9,32.6,P[v,0]))
+    if g in('X:lawn','X:gravel'): v=np.unique(I[a_:a_+c_]); P[v,0]=np.where(P[v,0]<-26.9,-32.6,np.where(P[v,0]>30.9,32.6,P[v,0])); print(g,P[v].min(0).round(3),P[v].max(0).round(3)); P[v,1]+=.038   # 테라스 옆면의 어두운 틈을 덮는다
 MAP={k:np.load(f'{D}/{k}_fx.npy' if os.path.exists(f'{D}/{k}_fx.npy') else f'{D}/{k}_dn.npy') for k in('sky','sun','lamp') if os.path.exists(f'{D}/{k}_dn.npy')}; RS=MAP['sky'].shape[0]; W3=np.array([.2126,.7152,.0722]); TOT=MAP['sky']@W3+MAP['sun']@W3+MAP['lamp']@W3*.5
 def at(m,u): x=np.clip(u[...,0]*RS-.5,0,RS-1.001); y=np.clip(u[...,1]*RS-.5,0,RS-1.001); i=x.astype(int); j=y.astype(int); f=(x-i); g=(y-j); f=f[...,None] if m.ndim>2 else f; g=g[...,None] if m.ndim>2 else g; return (m[j,i]*(1-f)+m[j,i+1]*f)*(1-g)+(m[j+1,i]*(1-f)+m[j+1,i+1]*f)*g
 # ① 가는 모서리(깎은 면)는 빛 지도에서 한 점도 안 되어 검게 얼룩진다 → 맞닿은 넓은 면의 빛을 빌린다
@@ -123,10 +123,20 @@ for r,L in rooms.items():
     bufs.update({r+'p':ps,r+'n':nm,r+'u':uu.astype(np.int16),r+'v':VL[vs],r+'l':np.clip(np.round(U1[vs]*65535),0,65535).astype(np.uint16),r+'i':ni.astype(np.uint16 if len(vs)<65536 else np.uint32)}); print(r,len(vs),len(ix)//3,len(gs))
 # 유리
 pv=np.load(D+'/pane.npy'); pv=np.stack([pv[...,0],pv[...,2],-pv[...,1]],-1)
+# 테라스로 나가는 문: 창틀 칸 하나씩 유리를 연다 (방 유리의 x 범위, 여는 칸들, 여는 높이)
+OPEN=[(-7.0,7.0,[(-3.5,-1.75),(1.75,3.5)],3.1),(-19.0,-7.2,[(-10.15,-8.675)],9),(7.2,16.0,[(8.96,10.72)],9)]; keepP=[]; doors=[]
+for t in pv:
+    c=t.mean(0); hit=[o for o in OPEN if abs(c[2])<.02 and abs(t[:,0].min()-o[0])<.35 and abs(t[:,0].max()-o[1])<.35 and np.ptp(t[:,0])>1]
+    if hit: doors.append((hit[0],t)); continue
+    keepP.append(t)
+for o in OPEN:
+    ts=[t for h,t in doors if h is o]; assert ts,o; a=np.concatenate(ts); x0,x1,y0,y1,z=a[:,0].min(),a[:,0].max(),a[:,1].min(),a[:,1].max(),a[:,2].max(); cuts=sorted(o[2]); X=[x0]+[v for c in cuts for v in c]+[x1]; Q=[(X[i],X[i+1],y0,y1) for i in range(0,len(X),2)]+[(c[0],c[1],o[3],y1) for c in cuts if o[3]<y1]
+    for a0,a1,b0,b1 in Q: p=[np.array(v,float) for v in((a0,b0,z),(a1,b0,z),(a1,b1,z),(a0,b1,z))]; keepP+=[np.stack([p[0],p[1],p[2]]),np.stack([p[0],p[2],p[3]])]
+pv=np.stack(keepP)
 def rid(c): x,y,z=c; z=-z; return 4 if z>11.25 else 1 if x<-7.1 else 3 if x>16.05 else 2 if (x>7.1 and y<3.3) else 0
 pr=np.array([rid(t.mean(0)) for t in pv]); o=np.argsort(pr,kind='stable'); pv=pv[o]; pr=pr[o]; bufs['gp']=np.round(pv.reshape(-1,3)*1000).astype(np.int16); meta['g']=[[int(k),int(np.where(pr==k)[0][0]*3),int((pr==k).sum()*3)] for k in np.unique(pr)]
 # 걸을 수 있는 자리: 키 0.12~1.8 m 사이에 뭔가 있으면 막힌 칸
-C=.15; X0,X1,Z0,Z1=-19.2,23.25,-20.7,.3; nx,nz=round((X1-X0)/C),round((Z1-Z0)/C); B=np.zeros((nz,nx),bool); T=P[I.reshape(-1,3)]; keep=(T[:,:,1].max(1)>.10)&(T[:,:,1].min(1)<1.85); T=np.concatenate([T[keep],pv[(pv[:,:,1].min(1)<1.85)]])
+C=.15; X0,X1,Z0,Z1=-26.1,30.0,-20.7,13.2; nx,nz=round((X1-X0)/C),round((Z1-Z0)/C); B=np.zeros((nz,nx),bool); T=P[I.reshape(-1,3)]; keep=(T[:,:,1].max(1)>.10)&(T[:,:,1].min(1)<1.85); T=np.concatenate([T[keep],pv[(pv[:,:,1].min(1)<1.85)]])
 e=np.max([np.linalg.norm(T[:,a]-T[:,b],axis=1) for a,b in((0,1),(1,2),(2,0))],0)
 for lo,hi in((0,.2),(.2,1),(1,4),(4,99)):
     q=T[(e>=lo)&(e<hi)]; n=max(2,int(np.ceil(min(hi,30)/(C*.5)))); 
@@ -134,6 +144,10 @@ for lo,hi in((0,.2),(.2,1),(1,4),(4,99)):
     a,b=np.meshgrid(np.linspace(0,1,n+1),np.linspace(0,1,n+1)); m=a+b<=1+1e-9; a,b=a[m],b[m]
     for k in range(0,len(q),2000):
         w=q[k:k+2000]; pts=(w[:,None,0]*(1-a-b)[None,:,None]+w[:,None,1]*a[None,:,None]+w[:,None,2]*b[None,:,None]).reshape(-1,3); pts=pts[(pts[:,1]>.10)&(pts[:,1]<1.85)]; ix=((pts[:,0]-X0)/C).astype(int); iz=((pts[:,2]-Z0)/C).astype(int); ok=(ix>=0)&(ix<nx)&(iz>=0)&(iz<nz); B[iz[ok],ix[ok]]=True
+# 바깥: 물 · 땅이 없는 곳 · 나무
+gx=X0+(np.arange(nx)+.5)*C; gz=Z0+(np.arange(nz)+.5)*C; GX,GZ=np.meshgrid(gx,gz)
+B|=(abs(GX)<7.1)&(GZ>4.15)&(GZ<11.75); B|=(GZ<-9.1)&(GX<-14); B|=(GZ<-8.1)&(GX>14)&(GX>23.3); B|=(GZ<-9.1)&(GX<-7.3); B|=(GZ<-8.1)&(GX>7.3); B|=(abs(GX)<7.8)&(GZ>11.6)
+for tx,tz,tr in((-17.2,9.2,.3),(17.6,10.0,.3),(-23.4,5.6,.3),(24.2,7.2,.3),(-16.4,8.9,.5),(-18.1,9.7,.5),(16.9,9.6,.5),(18.5,10.5,.5),(-23,5.1,.5),(-24.2,6.2,.5),(24.9,6.8,.5),(23.5,7.8,.5)): B|=(GX-tx)**2+(GZ-tz)**2<tr*tr
 # 큰 삼각형은 촘촘히 못 찍으므로 벽은 따로
 yy,xx=np.mgrid[-2:3,-2:3]; F=np.zeros_like(B)
 for dy,dx in zip(yy.ravel(),xx.ravel()):
