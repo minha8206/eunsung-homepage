@@ -1,0 +1,4 @@
+// 저장소 맨 위에서 정적 서버를 8799 로 띄우고 sl/ 폴더를 만든 뒤: node shade.js 이름 "x=..&y=.." : 거리별로 잘라 찍는다
+const puppeteer=require('puppeteer-core'),fs=require('fs');
+(async()=>{ const [,,name,q,cuts='0,.7,1.1,1.6,2.2,3,9']=process.argv; const b=await puppeteer.launch({executablePath:'/usr/bin/google-chrome',protocolTimeout:300000,args:['--no-sandbox','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']}); const p=await b.newPage(); p.on('pageerror',e=>console.log('ERR',String(e).slice(0,300))); p.on('console',m=>/rror/.test(m.text())&&console.log(m.text().slice(0,300)));
+ await p.goto('http://127.0.0.1:8799/docs/link-hall/house/shade.html?'+q); await p.waitForFunction('window.ok',{timeout:60000}); const c=cuts.split(',').map(Number); for(let i=0;i<c.length-1;i++){ const d=await p.evaluate((a,b)=>window.slice(a,b),c[i],c[i+1]); fs.writeFileSync(`${__dirname}/sl/${name}_${i}.png`,Buffer.from(d.split(',')[1],'base64')); } await b.close(); })();

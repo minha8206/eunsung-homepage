@@ -1,0 +1,11 @@
+BEGIN:VCARD
+VERSION:3.0
+N:이언기;은성;;;대표
+FN:은성 이언기 대표
+ORG:(주)은성
+TITLE:대표
+TEL;TYPE=CELL,VOICE,PREF:010-5430-2580
+TEL;TYPE=WORK,VOICE:031-544-7272
+URL:https://esstone.co.kr
+ADR;TYPE=WORK:;;정금로 356-39;포천시 가산면;경기도;;대한민국
+END:VCARD

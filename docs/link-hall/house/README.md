@@ -1,4 +1,4 @@
-# /link 의 세라믹 하우스 — 원본과 만드는 법
+# /link 의 The Lake House(집) — 원본과 만드는 법
 
 `scandi/link/house/` 에 있는 파일(house.bin · sky.webp · sun.webp · lamp.webp · poster-*.webp)을 만드는 스크립트다.
 화면을 그리는 코드는 `scandi/link/house/house.js`, 조작판과 문구는 `scandi/link/index.html` 의 `<section class="house">` — 카메라 자리 · 처음 색 · 이름만 고칠 때는 이 폴더를 건드릴 필요가 없다.
@@ -15,7 +15,7 @@ python sr.py && python up.py in.png out.png           # 그 띠를 4배로 키�
 python vista_make.py                                 # 창밖 풍경 띠 → vista-day · vista-eve(.webp 폰, -8k.webp PC)
 python veg_leaf.py … && python veg_pack.py           # 스캔한 나무 · 관목 · 풀 → garden.bin
 python garden_slim.py                                # 쓰는 것만 남기고, 석재 홀에 심을 같은 나무를 hall/tree.bin 으로
-python slab_photo.py                                 # 맨 아래 연락처 원장에 까는 선명한 돌 사진 → hall/slab-*.webp
+node shade.js r2 … && python shade_make.py r2        # 맨 아래 초인종 판의 벽에 드리우는 나무 그림자 → hall/shade.webp (자세한 값은 shade_make.py 첫머리)
 python tex_make.py                                   # 천 · 가죽 · 잔디 · 자갈 · 물결 타일
 python overlap.py                                    # 같은 자리에 겹친 면 찾기(까맣게 깨져 보이는 원인) — 가구를 고치면 꼭 돌린다
 python build_house.py living,kitchen 24 sm           # 미리보기 렌더(out/). 자리 이름은 build_house.py 의 VIEW, 뒤에 night 를 붙이면 저녁
@@ -28,7 +28,7 @@ python pack_house.py bake                            # scandi/link/house/ 로 �
 **가져다 쓴 자료(모두 CC0 — 상업용 자유, 출처 표기 의무 없음).** 원본은 용량이 커서 저장소에 넣지 않았다. Poly Haven · ambientCG 에서 같은 이름으로 받을 수 있다(2026-12-23 에는 GitHub `zuujis-cc0` 의 미러에서 받음).
 - 하늘: Poly Haven `kloofendal_48d_partly_cloudy_puresky`(낮) · `industrial_sunset_puresky`(저녁) 4K HDR
 - 창밖 호수와 산: Poly Haven `small_harbour_morning`(낮) · `small_harbour_sunset`(저녁) — 같은 자리에서 찍은 360° 사진. 확대에는 Real-ESRGAN(BSD-3) 을 썼다
-- 글씨체: Marcellus(SIL OFL, 라이선스 글은 `scandi/link/hall/font/OFL-Marcellus.txt`)
+- 글씨체: Marcellus(영문 큰 제목) · Tenor Sans(초인종 판) · 마루 부리(한글 제목) — 모두 SIL OFL, 라이선스 글은 `scandi/link/hall/font/OFL-*.txt`. **한글 제목 문구를 바꾸면 `docs/link-hall/title_font.py` 를 돌려야 한다**(쓴 글자만 담은 파일이라 새 글자가 빠진다)
 - 식물: Poly Haven `tree_small_02` · `searsia_lucida` · `grass_medium_01`
 - 천과 가죽(결만 사용): Poly Haven `curly_teddy_natural` · `rough_linen` · `leather_white`
 - 잔디 · 자갈: ambientCG `Grass001` · `Gravel006`
@@ -48,3 +48,11 @@ python pack_house.py bake                            # scandi/link/house/ 로 �
 - 불러오는 동안 보이는 사진(`hall/poster-*` · `house/poster-*`)은 3D 가 시작되는 카메라 자리에서 찍은 것이다. 시작 자리 · 나무 · 풍경을 바꾸면 `poster.js` 로 다시 찍어 바꾼다(자리가 다르면 바뀌는 순간 두 겹으로 보인다).
 - 화면은 `hall.js` 가 `alpha: false` 로 **직접 만든 context** 를 쓴다. three 에 맡기면 투명한 화면이 만들어져 잎 가장자리로 페이지의 흰 바탕이 비친다.
 - 3D 화면(canvas)은 석재 홀과 **하나를 나눠 쓴다**(폰 메모리 때문). index.html 의 `share()` 가 더 많이 보이는 쪽에 넘겨준다.
+
+## 맨 아래 연락처: 초인종 판(`hall/bell.js`)
+
+- 판의 글자 · 벨 · 홈 자리는 모두 `index.html` 의 `<section id="contact">` 에서 읽는다. **채널을 넣고 빼려면 `<li>` 한 줄만 고치면** 판 높이와 벨이 따라 바뀐다. `[data-ink]` 새길 글자, `[data-bell="…"]` 벨(그림 이름은 bell.js 의 `ICON`), `[data-cut]` 가로 홈. 벨은 12개까지.
+- 금속은 사진이 아니라 셰이더다. 결이 가로라 비친 빛이 세로 띠로 번지고(`env`), 벨 뚜껑은 돌려 깎은 결이라 빛이 부채꼴로 모인다. 마우스 · 폰 기울기(`uLook`)를 따라 움직인다.
+- 숫자는 Tenor Sans 로 쓴다. Marcellus 숫자는 높낮이가 들쭉날쭉하고 0 이 알파벳 O 처럼 생겨서 지저분해 보였다(kevin 지적).
+- PC 에서 전화 벨을 누르면 번호를 복사한다(`data-copy`) — 엉뚱한 앱을 고르라는 창이 뜨지 않게. 폰에서는 그대로 전화 화면이 열린다.
+- "Save contact" 는 `scandi/link/eunsung.vcf`. 번호나 주소가 바뀌면 이 파일도 같이 고친다.

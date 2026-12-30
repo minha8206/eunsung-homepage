@@ -12,6 +12,9 @@
   Cache-Control: public, max-age=0, must-revalidate
 /link/
   Cache-Control: public, max-age=0, must-revalidate
+/link/eunsung.vcf
+  Content-Type: text/vcard; charset=utf-8
+  Cache-Control: public, max-age=0, must-revalidate
 /admin
   X-Robots-Tag: noindex, nofollow
 /admin.html
