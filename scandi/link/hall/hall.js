@@ -86,8 +86,8 @@ void main(){
   if (uJoint > .5 && uJoint < 1.5){ vec2 m = abs(fract(vU + .5) - .5) * vec2(3.2, 1.6), fw = max(fwidth(vU) * vec2(3.2, 1.6), 1e-5), k = 1. - smoothstep(vec2(.0012), vec2(.0012) + fw * 1.2, m); k *= min(vec2(1.), .0035 / fw); alb *= 1. - .55 * max(k.x, k.y); }
   if (uJoint > 1.5 && uJoint < 2.9){ vec2 q = vec2(pl.x / 1.6, uJoint > 2.2 ? .5 : (vP.y - .3) / 3.2), m = abs(fract(q + .5) - .5) * vec2(1.6, 3.2), fw = max(fwidth(q) * vec2(1.6, 3.2), 1e-5), k = 1. - smoothstep(vec2(.001), vec2(.001) + fw * 1.2, m); k *= min(vec2(1.), .0055 / fw); alb *= 1. - .6 * max(k.x, k.y); }
   // 나무 천장의 루버: 폭 42mm 살과 18mm 틈. 멀어지면 틈의 비율만큼만 어두워지게 면적으로 셈해서 무늬가 어른거리지 않는다
-  if (uJoint > 2.9){ float s = vP.x / .06, w = max(fwidth(s), 1e-4), a = s - w * .5, b = s + w * .5, id = floor(s), g = .30, cov = ((floor(b) * g + min(fract(b), g)) - (floor(a) * g + min(fract(a), g))) / w, see = sat01(1. - abs(V.x) / max(abs(V.y), .04) * 1.5);
-    alb = textureGrad(uAlb, vU + vec2(id * .37, id * .113), dFdx(vU), dFdy(vU)).rgb * uTint * mix(1., .90 + .2 * fract(id * .617), exp(-w * 2.)); alb *= 1. - cov * mix(.52, .90, see); }
+  float gap = 0.; if (uJoint > 2.9){ float s = vP.x / .06, w = max(fwidth(s), 1e-4), a = s - w * .5, b = s + w * .5, id = floor(s), g = .30, cov = ((floor(b) * g + min(fract(b), g)) - (floor(a) * g + min(fract(a), g))) / w, see = sat01(1. - abs(V.x) / max(abs(V.y), .04) * 1.5);
+    alb = textureGrad(uAlb, vU + vec2(id * .37, id * .113), dFdx(vU), dFdy(vU)).rgb * uTint * mix(1., .90 + .2 * fract(id * .617), exp(-w * 2.)); alb *= 1. - cov * mix(.52, .90, see); gap = cov; }
   vec3 T = normalize(cross(an.y > .6 ? vec3(0, 0, 1) : vec3(0, 1, 0), N)), Bn = cross(N, T);
   vec3 Ns = normalize(N + (T * (n1.r + n2.r * .5) + Bn * (n1.g + n2.g * .5)) * .045 * uBump);
   vec3 sky = L2(uSkyMap) * uSky, bnc = L2(uSunMap) * uBounce, irr = sky + bnc;
@@ -109,8 +109,8 @@ void main(){
       for (int i = 0; i < 6; i++){ float f = (float(i) + jj) / 6. - .5, w = exp(-f * f * 5.); z += textureLod(uPlanar, q + vec2(f * .006, f * .055) * sp, uMirB + abs(f) * 2.2 * sp).rgb * w; ws += w; }
       e = mix(e, z / ws, uMirrorW); occ = mix(occ, 1., uMirrorW); if (uIsland > .5) F *= .55; else if (uMirB > 1.9) { F = min(F * (1. + 1.1 * uMirrorW), vec3(.6)); dif *= 1. - .22 * uMirrorW; }   // 상판은 무광에 가깝게(번쩍이면 유광으로 오해한다)
     }
-    if (uCalm > 0.) { bool top = uIsland > .5 || uMirB < 1.; e = mix(e, vec3(dot(e, vec3(.2126, .7152, .0722))), (top ? .65 : .45) * uCalm); if (top) F *= mix(1., uIsland > .5 ? .58 : .45, uCalm); }   // 주방은 창이 커서 상판에 하늘이 파랗게 비친다. 돌의 색을 보는 자리이니 눌러 둔다
-    spec += e * F * occ;
+    if (uCalm > 0.) { bool top = uIsland > .5 || uMirB < 1.; e = mix(e, vec3(dot(e, vec3(.2126, .7152, .0722))), (top ? .85 : .5) * uCalm); if (top) F *= mix(1., uIsland > .5 ? .52 : .45, uCalm); }   // 주방은 창이 커서 상판에 하늘이 파랗게 비친다. 돌의 색을 보는 자리이니 눌러 둔다
+    spec += e * F * occ * (1. - gap);
     vec3 H = normalize(V - uSunDir); float al = uRough * uRough + .01, nh = max(dot(Ns, H), 0.), dd = nh * nh * (al * al - 1.) + 1.; float D = al * al / (PI * dd * dd);
     spec += dir * PI * ndl * D * .25 / max(nv * ndl + .08, .08) * (F0 + (1. - F0) * pow(sat1(1. - dot(V, H)), 5.)) * .6;
   }
@@ -163,10 +163,11 @@ vec3 vista(vec3 d){
   float L = max(length(d.xz), 1e-4), e = atan(d.y / L) * 57.29578; if (e > 13.2) return skyCol(d);
   float u = .37001 + atan(-d.x, d.z) * .15915494, lod = max(0., log2(uPix * float(textureSize(uVisD, 0).x) * .15915494)), g = 0.;
   if (e < -.12){ float w = smoothstep(-.12, -2.6, e), t = 2.2 / max(-d.y, .012); vec2 p = d.xz / L * t * 1.9; vec3 a = textureLod(uWaves, p / 21. + uTime * vec2(.006, .013), log2(max(t * uPix * 60., 1.))).rgb - .5, b = textureLod(uWaves, vec2(p.y, -p.x) / 8.3 + uTime * vec2(-.021, .027), log2(max(t * uPix * 150., 1.))).rgb - .5; u += (a.r + b.g) * .0016 * w; e += (a.g + b.r) * 1.05 * w; g = (a.b + b.b) * w; e = min(e, -.10); }
-  if (e < -14.6) e = -29.2 - e; vec3 c = pow(textureLod(uVisD, vec2(u, clamp((e + 14.77) / 28.13, .002, .998)), lod).rgb, vec3(2.2)) * 12.;
+  if (e < -14.6) e = -29.2 - e; vec2 q = vec2(u, clamp((e + 14.77) / 28.13, .004, .996)), px = 2.1 * float(textureSize(uVisD, 0).x) / 8192. / vec2(textureSize(uVisD, 0)); float a0 = ign(gl_FragCoord.xy) * 6.2832; vec3 c = vec3(0.);
+  for (int i = 0; i < 5; i++){ float t = a0 + float(i) * 2.39996; c += pow(textureLod(uVisD, q + vec2(cos(t), sin(t)) * sqrt((float(i) + .5) / 5.) * px, max(lod, .7)).rgb, vec3(2.2)); } c *= 2.4;      // 아주 살짝 초점 밖으로: 아일랜드에 초점을 맞춘 사진처럼
   c *= 1. + g * .42; return mix(c, skyCol(d), smoothstep(9.5, 13., e));
 }`;
-const FRAG_LAKE = GLSL_LAKE + 'in vec3 vP; out vec4 o; void main(){ vec3 c = vista(normalize(vP - cameraPosition)); if (uLinear < .5){ float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, 1.10), 0.); } o = finish(c * uOut); }';
+const FRAG_LAKE = GLSL_LAKE + 'in vec3 vP; out vec4 o; void main(){ vec3 c = vista(normalize(vP - cameraPosition)); if (uLinear < .5){ float l = dot(c, vec3(.2126, .7152, .0722)); c = max(mix(vec3(l), c, .93), 0.); } o = finish(c * uOut); }';
 // 테라스 끝에서 호수로 이어지는 얕은 물
 const FRAG_POOL = GLSL_LAKE + /* glsl */`
 in vec3 vP; out vec4 o;
@@ -419,7 +420,7 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
     lake.wrapT = skyD.wrapT = THREE.ClampToEdgeWrapping; for (const t of [sky, sun, wallT, lake, skyD, waves]) { renderer.initTexture(t); await rest(); }
     const a = pack.a, [cx, cy, cz, k] = pack.meta.c, g = new THREE.BufferGeometry(), S2 = { uPs: { value: new THREE.Vector4(cx, cy, cz, k) }, uUs: { value: 1 / 1024 }, uStage: { value: 0 }, uLiftK: { value: 0 } };
     g.setAttribute('position', new THREE.BufferAttribute(a.p, 4)); g.setAttribute('normal', new THREE.BufferAttribute(a.n, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(a.u, 2)); g.setAttribute('lm', new THREE.BufferAttribute(a.l, 2, true)); g.setIndex(new THREE.BufferAttribute(a.i, 1));
-    const P2 = { ...P, floor: [floorT, .34, .045, 1, 1, [.93, .93, .93]], terr: [floorT, .6, .03, 1, .8, [.86, .84, .80]], swall: [wallT, .6, .035, 2.5, .8], slat: [oakT, .62, .035, 3, .3], cab: [oakT, .52, .04, 0, .35], ctop: [floorT, .36, .045, 0, .4], dtop: [disp[2], .36, .045, 0, .3], plaster: [null, .92, .03, 0, .4, [.80, .785, .76]], char: [null, .5, .04, 0, 0, [.05, .048, .045]], white: [null, .36, .045, 0, 0, [.86, .855, .84]], pot: [null, .8, .03, 0, 1, [.62, .59, .54]], fabric: [null, .95, .03, 0, .8, [.74, .70, .64]], linen: [null, .95, .03, 0, .7, [.70, .685, .65]], taupe: [null, .95, .03, 0, .7, [.40, .35, .30]], sage: [null, .95, .03, 0, .7, [.36, .38, .33]], rug: [null, 1, .02, 0, 1.3, [.60, .555, .49]], curtain: [null, .95, .03, 0, .2, [.84, .82, .78]], leather: [null, .5, .045, 0, .7, [.33, .19, .11]], book: [null, .8, .03, 0, 0, [.55, .45, .36]] };
+    const P2 = { ...P, floor: [floorT, .34, .045, 1, 1, [.93, .93, .93]], terr: [floorT, .6, .03, 1, .8, [.86, .84, .80]], swall: [wallT, .6, .035, 2.5, .8], slat: [oakT, .8, .015, 3, .3], cab: [oakT, .52, .04, 0, .35], ctop: [floorT, .36, .045, 0, .4], dtop: [disp[2], .36, .045, 0, .3], plaster: [null, .92, .03, 0, .4, [.80, .785, .76]], char: [null, .5, .04, 0, 0, [.05, .048, .045]], white: [null, .36, .045, 0, 0, [.86, .855, .84]], pot: [null, .8, .03, 0, 1, [.62, .59, .54]], fabric: [null, .95, .03, 0, .8, [.74, .70, .64]], linen: [null, .95, .03, 0, .7, [.70, .685, .65]], taupe: [null, .95, .03, 0, .7, [.40, .35, .30]], sage: [null, .95, .03, 0, .7, [.36, .38, .33]], rug: [null, 1, .02, 0, 1.3, [.60, .555, .49]], curtain: [null, .95, .03, 0, .2, [.84, .82, .78]], leather: [null, .5, .045, 0, .7, [.33, .19, .11]], book: [null, .8, .03, 0, 0, [.55, .45, .36]] };
     const CLOTH = { fabric: 1, linen: 1, taupe: 1, sage: 1, rug: 1, curtain: 2 }, ls = pack.meta.g.map(([n, start, count], i) => { g.addGroup(start, count, i); const m = {}; if (n === 'floor') m.uBump = { value: .22 }; if (n === 'isl') for (const u of ['uAlb', 'uAlb2', 'uTint', 'uTint2', 'uMixT', 'uRough', 'uHasTex']) m[u] = mats.isl.uniforms[u]; return skin(n, P2[n], { ...S2, uCloth: { value: CLOTH[n] || 0 }, ...m }); });      // 아일랜드의 돌은 홀과 같은 값을 쓴다: 색을 고르면 둘 다 바뀐다
     const room = new THREE.Mesh(g, ls), lakeM = new THREE.Mesh(new THREE.SphereGeometry(70, 48, 24), sm(VERT_PLAIN, FRAG_LAKE)), pool = new THREE.Mesh(new THREE.PlaneGeometry(40, 33), sm(VERT_PLAIN, FRAG_POOL)); pool.rotation.x = -Math.PI / 2; pool.position.set(0, .16, -5.5); lakeM.position.set(0, 1.6, -7); pool.renderOrder = 1; lakeM.renderOrder = 2;
     const pm = sm(VERT_PLAIN, FRAG_PANE, { transparent: true, depthWrite: false }), panes = [[12.9, -6.4, -7.85, 1], [12.6, -.1, -1.4, 0], [3.6, 6.2, -3.2, 1]].map(([w, x, z, r]) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, 3.35), pm); m.rotation.y = r * Math.PI / 2; m.position.set(x, 1.975, z); return m; });

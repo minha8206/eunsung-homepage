@@ -62,6 +62,18 @@ def relathe(name,cx,cz,rad,y0,y1,h,w,K=3,Q=9):
     U1[I[ts]]=np.stack([(x0_+4+(th/np.pi+1.25)/2.5*(w-8))/R,(y0_+3+np.clip(lat,0,2)/2*(h-6))/R],2); print('다시 칠한 그릇',name,len(ts),'칸',int(w_.sum()),'자리',(y0_,x0_))
 relathe('ceramic',.02,-8.88,.25,1.2199,1.40,56,150)
 relathe('ceramic',-5.12,-12.95,.6,.29,.9,36,96)
+# 커튼: 주름마다 조각나 구워져 모서리에 검은 점이 남는다 → 주름 기둥 하나에 지도 한 칸씩, 높이로는 완만하게 새로 칠한다
+def recurtain(ax,lo,hi,n,out,h=12):      # ax 0: x 를 따라, 2: z 를 따라
+    b=2-ax; q0=C[:,ax]; ts=np.where(m('curtain')&(q0>lo-.01)&(q0<hi+.01)&((abs(C[:,2]+1.57)<.2) if ax==0 else (C[:,0]<-6)))[0]; split(ts,each=True); s0=P[I[ts]][...,ax]; y=P[I[ts]][...,1]; ya,yb=y.min(),y.max(); col=np.clip(np.round((s0-lo)/(hi-lo)*n),0,n).astype(int)
+    nm=np.zeros((n+1,3)); np.add.at(nm,col.reshape(-1),N[I[ts]].reshape(-1,3)); nm/=np.linalg.norm(nm,axis=1)[:,None]+1e-9
+    w_=np.isin(M,ts)&cov; X=W[w_]; nt=fn[M[w_]]; nt=nt*np.sign((nt*nm[np.clip(np.round((X[:,ax]-lo)/(hi-lo)*n),0,n).astype(int)]).sum(1))[:,None]; hh=(X[:,1]-ya)/(yb-ya)*2-1; y0_,x0_=room_for(h+2,n+3); _taken[max(0,y0_-6):y0_+h+8,max(0,x0_-6):x0_+n+9]=True; gh=(np.arange(h+2)-1+.0)/(h-1)*2-1
+    for a_,nm_ in((sky,'sky'),(sun,'sun')):
+        v=np.load(f'{D}/{nm_}.npy')[w_]; l=v.mean(1); med=np.median(l); v=v*np.minimum(1,med*3.5/np.maximum(l,1e-6))[:,None]; good=l>med*.25; V_=np.zeros((h+2,n+1,3))
+        for i in range(n+1):
+            ww=np.exp(-((X[:,ax]-(lo+(hi-lo)*i/n))/.03)**2)*np.clip(nt@nm[i],0,1)**3*good+1e-9; A_=np.stack([np.ones_like(hh),hh,hh*hh],1); L_=A_.T@(A_*ww[:,None])+np.diag([1e-6,.02*ww.sum(),.05*ww.sum()]); k_=np.linalg.solve(L_,A_.T@(v*ww[:,None])); V_[:,i]=np.stack([np.ones_like(gh),gh,gh*gh],1)@k_
+        V_=np.clip(V_,V_.mean()*.25,None)*(.42 if out else 1.); a_[y0_:y0_+h+2,x0_:x0_+n+3]=np.concatenate([V_[:,:1],V_,V_[:,-1:]],1)
+    cov[y0_:y0_+h+2,x0_:x0_+n+3]=True; U1[I[ts]]=np.stack([(x0_+1.5+col)/R,(y0_+1.5+(y-ya)/(yb-ya)*(h-1))/R],2); print('커튼 다시 칠함',len(ts),'기둥',n+1,'자리',(y0_,x0_))
+recurtain(0,4.55,6.0,58,True); recurtain(2,-14.05,-12.15,76,False); recurtain(2,-2.55,-1.62,37,False)
 # ④ 벽과 같은 자리에 겹친 걸레받이를 3mm 앞으로
 _v=np.unique(I[m('char')&(abs(C[:,0]-6.2)<.002)&(C[:,1]<.4)]); P[_v,0]-=.004; print('걸레받이 점',len(_v))
 if os.environ.get('DBG'):
