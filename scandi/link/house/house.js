@@ -306,9 +306,12 @@ export async function createHouse({ renderer, reduceMotion = false }) {
     ring.visible = rv; cullPlants(cam); U.uPix.value = 2 * Math.tan(rad(cam.fov / 2)) / U.uRes.value.y; renderer.render(scene, cam);
   }
   // 느리면 화질을 한 단계씩 낮춘다. 꽤 낮췄는데도 그대로면 기기가 초당 장면 수를 묶어 둔 것(절전 모드 등)이라 되돌린다
-  const keepQ = () => ({ dpr: Q.dpr, steps: U.uSteps.value, skip: planarSkip }), best = keepQ(); let good = null, top = 0, held = 0, undo = 0;
-  function tune(dt) { if (warm < 90) { warm++; return; } acc += dt; if (++frames < 40) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = top = held = 0; good = keepQ(); return; } if (ms < held * 1.25 || ++slow < 2) return; slow = held = 0;
-    if (top && ms > top * .93 && undo < 3 && (Q.dpr * Q.dpr < best.dpr * best.dpr * .62 || (Q.dpr <= .85 && !U.uSteps.value))) { const q = good || best; undo++; top = 0; held = ms; Q.dpr = q.dpr; U.uSteps.value = q.steps; if (planarSkip && !q.skip) { planarSkip = 0; thin(0); } size(); return; }
+  const keepQ = () => ({ dpr: Q.dpr, steps: U.uSteps.value, skip: planarSkip }), best = keepQ(), setQ = (q) => { Q.dpr = q.dpr; U.uSteps.value = q.steps; if (planarSkip && !q.skip) { planarSkip = 0; thin(0); } size(); }; let good = null, top = 0, held = 0, undo = 0, fast = 0, able = 0, again = 0;
+  function tune(dt) { if (warm < 90) { warm++; return; } acc += dt; if (++frames < 40) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = top = held = 0; good = keepQ(); fast = ms < 19 ? fast + 1 : 0;
+    // 처음 화질로 잘 돌던 PC 가 다른 작업 때문에 잠깐 느려졌던 것이면, 다시 빨라진 뒤 몇 초 지나 처음 화질로 돌아간다
+    if (good.dpr === best.dpr && good.steps === best.steps && !planarSkip) { if (fast > 4) able = 1; } else if (able && !coarse && fast > 8 && again < 3) { again++; fast = 0; setQ(best); } return; }
+    fast = 0; if (ms < held * 1.25 || ++slow < 2) return; slow = held = 0;
+    if (top && ms > top * .93 && undo < 3 && (Q.dpr * Q.dpr < best.dpr * best.dpr * .62 || (Q.dpr <= .85 && !U.uSteps.value))) { const q = good || best; undo++; top = 0; held = ms; setQ(q); return; }
     top = top || ms; if (Q.dpr > 1.3) { Q.dpr = Math.max(1.2, Q.dpr * .8); size(); } else if (!planarSkip) { planarSkip = 1; thin(1); } else if (U.uSteps.value > 0) U.uSteps.value = U.uSteps.value > 4 ? 4 : 0; else if (Q.dpr > .85) { Q.dpr = .85; size(); } }
   const leafN = new Map(), thin = (on) => { if (!on) { for (const [o, v] of leafN) if (o.isBufferGeometry) o.instanceCount = v; else o.value = v; leafN.clear(); return; } for (const m of plants) { const g = m.geometry, f = m.material.uniforms.uFat; if (f && g.instanceCount > 900 && !leafN.has(g)) { leafN.set(g, g.instanceCount); if (!leafN.has(f)) { leafN.set(f, f.value); f.value *= 1.32; } g.instanceCount = Math.round(g.instanceCount * .5); } } };      // 느린 기기에서는 잎을 반만 그리고 조금 키운다
   function size() { renderer.setPixelRatio(Q.dpr); renderer.setSize(W, H, false); renderer.getDrawingBufferSize(U.uRes.value); const p = Q.planar; planarRT.setSize(Math.round(aspect > 1 ? p : p * Math.max(.5, aspect)), Math.round(aspect > 1 ? p / aspect : p)); }

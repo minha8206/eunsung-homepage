@@ -33,8 +33,8 @@
 <!-- 글꼴: 본문은 Pretendard 하나. 로고만 헤더와 같은 Cormorant Garamond(자체 호스팅) + Noto Serif KR("은성" 두 글자만 받는다). -->
 <link rel="preload" as="font" type="font/woff2" crossorigin href="/assets/fonts/cormorant-garamond-latin.woff2">
 <link rel="modulepreload" href="/assets/vendor/three-0.160.0.module.min.js">
-<link rel="modulepreload" href="/link/hall/hall.js?v=20261230i">
-<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261230i" media="(max-aspect-ratio:1/1)">
+<link rel="modulepreload" href="/link/hall/hall.js?v=20261230j">
+<link rel="preload" as="image" href="/link/hall/poster-tall.webp?v=20261230j" media="(max-aspect-ratio:1/1)">
 <style>
 @font-face{font-family:'Cormorant Garamond';font-style:normal;font-weight:300 700;font-display:swap;src:url(/assets/fonts/cormorant-garamond-latin.woff2) format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD}
 </style>
@@ -45,7 +45,7 @@
 
 <style>
 /* 화면 제목은 명조(마루 부리, OFL). 제목에 쓴 글자만 담은 파일이라 문구를 바꾸면 make_site.py 가 다시 만든다 */
-@font-face{font-family:Maru;font-weight:600;src:url(/link/hall/font/maru.woff2?v=20261230i) format('woff2');font-display:swap}
+@font-face{font-family:Maru;font-weight:600;src:url(/link/hall/font/maru.woff2?v=20261230j) format('woff2');font-display:swap}
 :root{
   /* 틀: 화면에 붙어 있는 3D 홀 안으로 걸어 들어간다(전경 → 세워 둔 원장 → 아일랜드 모서리 → 아일랜드 전체). 글은 작고 조용하게, 공간이 말하게 둔다.
      그 아래는 걸어 다니며 색을 바꿔 보는 집(The Lake House), 둥글게 둘러선 실제 시공 사진, 채널 목록. 색은 공간에서만 나오고 글과 버튼은 먹색 하나. */
@@ -178,7 +178,7 @@ h1,h2,p,figure{margin:0}
   <div class="stage" id="stage">
     <canvas id="gl" aria-label="대리석 벽과 아일랜드가 있는 큰 석재 홀의 3D 화면. 화면을 내리면 안으로 들어가고, 360° 돌려 보기를 누르면 아일랜드를 돌려 볼 수 있습니다."></canvas>
     <canvas class="snap" id="hallSnap" aria-hidden="true"></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261230i"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261230i" alt="" decoding="async" fetchpriority="high"></picture>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/hall/poster-wide.webp?v=20261230j"><img class="poster" id="poster" src="/link/hall/poster-tall.webp?v=20261230j" alt="" decoding="async" fetchpriority="high"></picture>
     <div id="tags" aria-hidden="true"></div>
     <div class="cap hero on"><h1>돌 하나는<br>제대로 합니다</h1><p>벽도 상판도 포세린으로.<br class="m"> 은성이 재단하고 시공합니다.</p></div>
     <div class="cue" id="cue"><button type="button" class="hand light" data-open><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18.6 8.9c1.8.8 2.9 1.9 2.9 3.1 0 2.5-4.2 4.6-9.5 4.6S2.5 14.5 2.5 12 6.7 7.4 12 7.400c.9 0 1.7.1 2.5.2"/><path d="M12.3 4.900l2.5 2.7-2.7 2.5"/></svg>360° 돌려 보기</button><a class="peek" id="peek" href="#house" data-house><img src="/link/house/peek.webp" width="132" height="88" alt="" decoding="async"><span><b>집 한 채 지어 뒀습니다</b><em>거실에서 수영장까지<br>직접 걸어 보세요</em></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></a></div>
@@ -316,7 +316,7 @@ body.hs-lock{overflow:hidden}
   <div class="wrap house-head"><h2 class="sec">The Lake House</h2><p class="lead">벽과 바닥, 상판, 계단, 욕실까지 포세린으로 마감한 집입니다.<span class="do3d"><br>걸어 다니면서 원하는 곳의 색을 바꿔 보세요.</span></p></div>
   <div class="hs" id="hs">
     <canvas class="snap" id="houseSnap" aria-hidden="true"></canvas>
-    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/house/poster-wide.webp?v=20261230i"><img class="hs-poster" src="/link/house/poster-tall.webp?v=20261230i" alt="대리석 무늬 포세린 벽과 벽난로가 있는 층고 높은 거실" decoding="async" loading="lazy"></picture>
+    <picture><source media="(min-aspect-ratio:1/1)" srcset="/link/house/poster-wide.webp?v=20261230j"><img class="hs-poster" src="/link/house/poster-tall.webp?v=20261230j" alt="대리석 무늬 포세린 벽과 벽난로가 있는 층고 높은 거실" decoding="async" loading="lazy"></picture>
     <div class="hs-pad" id="hsPad" tabindex="0" role="application" aria-label="포세린으로 마감한 집 안. 위아래 화살표로 걷고 좌우 화살표로 돌아봅니다."></div>
     <div class="hs-ui" id="spots"></div>
     <div class="hs-top"><a href="https://pf.kakao.com/_ZVyxmX/chat">카톡 상담</a><button type="button" class="hs-ui" id="hsNight" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8.2 8.2 0 0 1 9.5 4 8.2 8.2 0 1 0 20 14.5z"/></svg><span>저녁</span></button><button type="button" id="hsClose"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg><span>닫기</span></button></div>
@@ -622,7 +622,7 @@ function setupDoor() {
   if (location.hash === '#house' && !flatPage()) showHouse(true);
 }
 function loadHouse() {
-  if (houseP) return; houseP = import('/link/house/house.js?v=20261230i').then((m) => m.createHouse({ renderer: hall.renderer, reduceMotion })).then((h) => {
+  if (houseP) return; houseP = import('/link/house/house.js?v=20261230j').then((m) => m.createHouse({ renderer: hall.renderer, reduceMotion })).then((h) => {
     house = window.__house = h; for (const k in h.PARTS) worn[h.PARTS[k].same || k] = h.PARTS[h.PARTS[k].same || k].c; if (owner === 'hall') hall.resize();
     for (const k in h.PARTS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'spot'; b.innerHTML = '<span>' + h.PARTS[k].n + '</span>'; b.style.opacity = 0; b.addEventListener('click', () => setPart(k, true)); spotBox.appendChild(b); spotEl[k] = b; }
     for (const r of ROOM_KEYS) { const b = document.createElement('button'); b.type = 'button'; b.dataset.r = r; b.textContent = h.ROOMS[r].n; b.addEventListener('click', () => { houseHint(false); setRoom(r); h.go(r); }); hpRooms.appendChild(b); }
@@ -668,7 +668,7 @@ function setupHouse() {
 setupDoor();
 function noGL() { const at = isInside(); showHouse(false); document.body.classList.add('no-gl'); if (at) houseBox.scrollIntoView(); caps.forEach((el) => el.removeAttribute('style')); topBar.classList.toggle('solid', scrollY > 300); }
 try {
-  const { createHall } = await import('/link/hall/hall.js?v=20261230i');
+  const { createHall } = await import('/link/hall/hall.js?v=20261230j');
   hall = await createHall({ canvas, reduceMotion });
   hall.onFrame = (t) => { showCaps(t); placeTags(t); };
   hall.jump(goal); hall.start(); requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('live')));
@@ -691,7 +691,7 @@ try {
   const run = () => { if (S && seen && !raf) { last = 0; raf = requestAnimationFrame(frame); } }, at = (x, y) => { const r = box.getBoundingClientRect(); touched = performance.now(); if (S) { S.L.gx = clamp((x - r.left) / r.width * 2 - 1, -1, 1); S.L.gy = clamp((y - r.top) / r.height * 2 - 1, -1, 1); } };
   // 나무 그림자가 놓일 자리 [x, y, 크기, 좌우]: 넓은 화면은 오른쪽 위, 폰은 위쪽 모서리에서 들어온다
   const leaf = (W, H) => { const z = W >= 900 ? Math.max(H * 2.1, W * 1.1) : 940; return W >= 900 ? [W - z * .735, -z * .225, z, 1] : [W - z * .80, -z * .235, z, 1]; };
-  const ready = () => { if (wP) return; wP = Promise.all([import('/link/hall/bell.js?v=20261230i'), document.fonts.load('20px Tenor')]).then(([m]) => m.bell({ box, canvas: cv, plate, leaf })).then((s) => { if (!s) return; S = s; S.carve(); S.paint(0); box.classList.add('on'); let W = box.clientWidth, H = box.clientHeight, t = 0; new ResizeObserver(() => { if (Math.abs(box.clientWidth - W) < 2 && Math.abs(box.clientHeight - H) < 2) return; W = box.clientWidth; H = box.clientHeight; clearTimeout(t); t = setTimeout(() => { S.carve(); S.paint(performance.now() / 1000); }, 120); }).observe(box); cv.addEventListener('webglcontextlost', () => { box.classList.remove('on'); seen = false; S = null; }); if (seen) wake(); run(); }).catch((err) => console.warn('bell', err)); };
+  const ready = () => { if (wP) return; wP = Promise.all([import('/link/hall/bell.js?v=20261230j'), document.fonts.load('20px Tenor')]).then(([m]) => m.bell({ box, canvas: cv, plate, leaf })).then((s) => { if (!s) return; S = s; S.carve(); S.paint(0); box.classList.add('on'); let W = box.clientWidth, H = box.clientHeight, t = 0; new ResizeObserver(() => { if (Math.abs(box.clientWidth - W) < 2 && Math.abs(box.clientHeight - H) < 2) return; W = box.clientWidth; H = box.clientHeight; clearTimeout(t); t = setTimeout(() => { S.carve(); S.paint(performance.now() / 1000); }, 120); }).observe(box); cv.addEventListener('webglcontextlost', () => { box.classList.remove('on'); seen = false; S = null; }); if (seen) wake(); run(); }).catch((err) => console.warn('bell', err)); };
   new IntersectionObserver((e) => { if (e[0].isIntersecting) ready(); }, { rootMargin: '120% 0px' }).observe(box); new IntersectionObserver((e) => { seen = e[0].isIntersecting; run(); }).observe(box); new IntersectionObserver((e) => { const on = e[0].intersectionRatio > .34; document.body.classList.toggle('at-end', on); if (on) wake(); }, { threshold: [.3, .34, .4] }).observe(box);
   links.forEach((a, i) => { const on = () => { hot.add(i); lit(i, 1); }, off = () => { hot.delete(i); lit(i, rest(i)); push(i, 0); };
     a.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') on(); }); a.addEventListener('pointerleave', off); a.addEventListener('focus', () => { if (a.matches(':focus-visible')) on(); }); a.addEventListener('blur', off); a.addEventListener('dragstart', (e) => e.preventDefault());

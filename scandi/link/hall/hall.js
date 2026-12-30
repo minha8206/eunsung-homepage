@@ -436,11 +436,14 @@ export async function createHall({ canvas, onReady, reduceMotion = false }) {
   }
   // 느린 기기에서는 해상도와 빛줄기 계산을 스스로 줄인다. 꽤 줄였는데도 그대로면 그림이 무거운 탓이 아니라
   // 기기가 초당 장면 수를 묶어 둔 것(절전 모드 등)이므로 줄인 것을 되돌린다 — 안 그러면 흐리기만 하고 빨라지지 않는다
-  const keepQ = () => ({ dpr: Q.dpr, steps: U.uSteps.value }), best = keepQ(); let good = null, top = 0, held = 0, undo = 0;
+  const keepQ = () => ({ dpr: Q.dpr, steps: U.uSteps.value }), best = keepQ(), setQ = (q) => { Q.dpr = q.dpr; U.uSteps.value = q.steps; resize(); }; let good = null, top = 0, held = 0, undo = 0, fast = 0, able = 0, again = 0;
   function tune(dt) {
     if ((job && !RB) || (R.mix > 0 && R.mix < 1)) { frames = 0; acc = 0; return; }                    // 준비하거나 넘어가는 동안의 느린 장면은 세지 않는다
-    acc += dt; if (++frames < 36) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = top = held = 0; good = keepQ(); return; } if (ms < held * 1.25 || ++slow < 2) return; slow = held = 0;
-    if (top && ms > top * .93 && undo < 3 && (Q.dpr * Q.dpr < best.dpr * best.dpr * .62 || (Q.dpr <= .85 && !U.uSteps.value))) { const q = good || best; undo++; top = 0; held = ms; Q.dpr = q.dpr; U.uSteps.value = q.steps; resize(); return; }
+    acc += dt; if (++frames < 36) return; const ms = acc / frames * 1000; frames = 0; acc = 0; if (ms < 24) { slow = top = held = 0; good = keepQ(); fast = ms < 19 ? fast + 1 : 0;
+      // 처음 화질로 잘 돌던 PC 가 다른 작업 때문에 잠깐 느려졌던 것이면, 다시 빨라진 뒤 몇 초 지나 처음 화질로 돌아간다
+      if (good.dpr === best.dpr && good.steps === best.steps) { if (fast > 4) able = 1; } else if (able && !coarse && fast > 8 && again < 3) { again++; fast = 0; setQ(best); } return; }
+    fast = 0; if (ms < held * 1.25 || ++slow < 2) return; slow = held = 0;
+    if (top && ms > top * .93 && undo < 3 && (Q.dpr * Q.dpr < best.dpr * best.dpr * .62 || (Q.dpr <= .85 && !U.uSteps.value))) { const q = good || best; undo++; top = 0; held = ms; setQ(q); return; }
     top = top || ms;
     if (Q.dpr > 1.3) { Q.dpr = Math.max(1.25, Q.dpr * .8); resize(); } else if (U.uSteps.value > 0) { U.uSteps.value = U.uSteps.value > 5 ? 5 : 0; } else if (Q.dpr > .85) { Q.dpr = .85; resize(); }
   }
